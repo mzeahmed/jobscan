@@ -1,0 +1,194 @@
+# Plan : module Prospection (candidature spontanée)
+
+> **Statut : plan, rien n'est développé.** Les points marqués « à décider » attendent une réponse avant le lot concerné.
+
+## 1. Objectif
+
+Ajouter à Jobscan la candidature spontanée, aujourd'hui assurée par le projet séparé **Jobreach** : trouver des entreprises, noter des contacts, préparer un message, suivre les démarches et les relances.
+
+### Décisions prises
+
+| Sujet | Décision |
+|---|---|
+| Forme | Un **module de Jobscan** : même base, même API, même écran React, même connexion |
+| Envoi | **Aucun envoi** pour commencer. Jobscan prépare le message ; vous l'envoyez depuis votre messagerie puis le déclarez envoyé |
+| Reprise | Le métier de Jobreach est porté ; ses contrôleurs, gabarits Twig, worker Messenger et sa base MariaDB ne le sont pas |
+
+Jobreach prévoyait d'être indépendant de Jobscan : ce plan remplace ce choix.
+
+### Hors périmètre
+
+Envoi SMTP, relance automatique, suivi d'ouverture des emails, plusieurs utilisateurs, campagnes en masse.
+
+## 2. Principes (ceux de Jobscan, inchangés)
+
+- Rien n'est inventé : nom, email, fonction ou activité inconnus restent inconnus. Aucune adresse n'est devinée à partir d'un prénom et d'un domaine par Jobscan lui-même.
+- Un score est calculé en PHP, explicable, et « inconnu » ne vaut pas « incompatible ».
+- Réponses d'API, pages web et emails sont des **données non fiables**.
+- Aucune donnée personnelle (la vôtre ou celle d'un contact) ne part vers un service tiers sans autorisation explicite.
+- Migrations non destructives. Aucun envoi à un recruteur ni à une entreprise.
+
+## 3. Architecture
+
+```text
+app/src/Prospecting/        métier : Sirene, communes, mapping, scan, score, contacts, brouillons
+app/src/Api/Prospecting/    contrôleurs /api/v1/prospecting/*
+app/src/Entity/             nouvelles entités
+app/src/Command/            app:prospecting:*
+frontend/src/modules/Prospecting/   écrans
+```
+
+Le module est **désactivé par défaut** (`PROSPECTING_ENABLED`) : sans lui, Jobscan se comporte comme aujourd'hui.
+
+### 3.1 Modèle de données
+
+| Table | Contenu principal |
+|---|---|
+| `company` | SIRET (unique), SIREN, dénomination, adresse, commune, tranche d'effectif, NAF, nature (entreprise, mairie, association), siège, coordonnées, site, statut de prospection, score et ses raisons, notes, source, dates |
+| `company_contact` | entreprise, prénom, nom, fonction, email, profil LinkedIn, source, date de collecte, fiabilité (`ok`, `warn`, `bad`) et motif |
+| `outreach` | entreprise, contact (facultatif), poste visé, objet, corps, version de CV, canal, statut, date d'envoi **déclarée**, date de relance, réponse, notes |
+| `outreach_status_change` | historique daté des statuts |
+| `contact_opposition` | empreinte de l'adresse qui ne doit plus être sollicitée, date |
+| `prospecting_run` | type de tâche, paramètres, état (`queued`, `running`, `done`, `failed`), progression, résultat, erreur |
+
+Choix à noter :
+
+- `outreach` est **distincte** de `job_application`, qui exige une offre. La table existante n'est pas touchée.
+- `outreach` réutilise l'énumération `App\Tracking\ApplicationStatus` (brouillon, postulé, entretien, test technique, proposition, acceptée, refusée, retirée, sans réponse) et ses transitions : même vocabulaire à l'écran et dans les analytics.
+- `contact_opposition` ne garde qu'une empreinte : elle survit à l'effacement du contact sans conserver son adresse.
+- Aucun CV n'est copié en base : les versions restent celles de `candidate.yaml`.
+
+### 3.2 Réglages et modèles de message
+
+Un fichier local `prospecting.yaml`, dans le dossier du profil (ignoré par Git, exclu des images), validé comme `candidate.yaml` : point de référence, rayon, départements, codes NAF, inclusion des mairies et associations, modèles d'objet et de corps (`{salutation}`, `{denomination}`, `{poste}`, `{accroche}`, `{prenom}`, `{nom}`), délais de relance (5 puis 7 jours, deux au plus).
+
+L'écran affiche ces réglages sans les modifier, comme pour le profil. **À décider** si vous préférez les modifier à l'écran : ils iraient alors en base.
+
+### 3.3 Tâches longues
+
+Un scan Sirene dure plusieurs minutes (2,5 s entre deux appels pour respecter la limite de l'INSEE). Messenger reste écarté ([SCHEDULER.md](SCHEDULER.md)) :
+
+1. l'écran crée une ligne `prospecting_run` à l'état `queued` ;
+2. `app:prospecting:work`, lancé chaque minute par cron sous `flock`, exécute la plus ancienne ;
+3. l'écran suit la progression par interrogation périodique.
+
+En développement, sans service cron, la commande se lance à la main (cible `make` à ajouter). Une tâche restée `running` après un arrêt brutal est repassée en `failed` après un délai.
+
+**SQLite et écritures concurrentes.** Je n'ai trouvé ni `journal_mode` ni `busy_timeout` dans la configuration actuelle. Avant le premier scan : activer le mode WAL et un délai d'attente, valider par petites transactions (une page à la fois), et tester un scan pendant une collecte d'offres.
+
+### 3.4 API (jeton exigé, comme le reste)
+
+| Méthode et route | Rôle |
+|---|---|
+| `GET /api/v1/prospecting/companies` | liste filtrée et paginée |
+| `GET`, `PATCH /api/v1/prospecting/companies/{id}` | fiche, notes, statut, site |
+| `POST /api/v1/prospecting/companies` | saisie manuelle |
+| `POST`, `PATCH`, `DELETE …/companies/{id}/contacts[/{contactId}]` | contacts |
+| `POST`, `GET /api/v1/prospecting/runs[/{id}]` | lancer et suivre une tâche |
+| `POST …/companies/{id}/outreach` | créer un brouillon |
+| `GET`, `PATCH /api/v1/prospecting/outreach/{id}` | lire, corriger le brouillon |
+| `POST …/outreach/{id}/status` | déclarer envoyé, entretien, refus… |
+
+Mêmes règles que l'API actuelle : enveloppe commune, saisies validées et jamais tronquées en silence, `422` par champ, textes externes en texte brut, URL `http(s)` seulement.
+
+### 3.5 Écrans
+
+- **Entreprises** : tableau filtrable (commune, NAF, effectif, nature, statut, contact connu, score), lancement et suivi d'un scan.
+- **Fiche entreprise** : données légales, notes, contacts, démarches, historique.
+- **Démarche** : brouillon modifiable, qualité de l'adresse, boutons *Copier l'objet*, *Copier le message*, *Ouvrir dans ma messagerie*, puis *Je l'ai envoyé*.
+
+*Ouvrir dans ma messagerie* utilise un lien `mailto:` : il ne peut pas joindre le CV et tronque parfois les longs messages. L'écran rappelle quel CV joindre ; la copie reste le moyen fiable.
+
+## 4. Sécurité et données personnelles
+
+| Risque | Réponse prévue |
+|---|---|
+| Visite d'un site d'entreprise (SSRF) | `http(s)` seulement, adresses privées et locales refusées après résolution, redirections revérifiées, taille et durée bornées |
+| Contenu hostile (site, annuaire) | texte brut, jamais de HTML affiché, jamais d'instruction suivie par un LLM sans contrôle |
+| Fuite vers un LLM distant | `PrivacyGate` existant ; pas de repli automatique vers Gemini (Jobreach en a un) |
+| Envoi de noms à Hunter ou SerpAPI | clés absentes par défaut ; l'écran indique quelles données partent avant chaque enrichissement |
+| Contacts conservés sans limite | export, effacement, purge après 365 jours sans démarche, liste d'opposition consultée avant tout brouillon ou enrichissement |
+| Notifications | aucun nom ni adresse de contact dans Telegram, comme aujourd'hui |
+
+Chaque contact garde sa **source et sa date de collecte**. Vous restez responsable de l'usage de ces données (RGPD, information et droit d'opposition) ; ce plan n'est pas un avis juridique.
+
+## 5. Lots
+
+Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-cs-fixer, les tests Playwright des écrans touchés, la documentation et un message de commit proposé.
+
+### Lot 0 — Socle
+
+- Interrupteur `PROSPECTING_ENABLED`, `prospecting.yaml` et son exemple, validation.
+- WAL et délai d'attente SQLite, `prospecting_run`, `app:prospecting:work`, ligne de crontab.
+
+**Fini quand :** une tâche factice passe de `queued` à `done`, et un second lancement simultané ne la double pas.
+
+### Lot 1 — Entreprises
+
+- Portage : `SireneClient`, `GeoApiClient`, `EtablissementMapper`, `SireneReference`, `ProspectingScanService`.
+- Table `company`, `app:prospecting:scan`, routes de liste et de fiche, écran Entreprises.
+- Réglage : `INSEE_TOKEN` (dans `.env.local`).
+
+**Fini quand :** un scan crée des entreprises dédupliquées par SIRET, le relancer n'ajoute pas de doublon, et une erreur de l'API est lisible à l'écran.
+
+### Lot 2 — Contacts
+
+- Table `company_contact` et `contact_opposition`, saisie manuelle, `EmailQualityAssessor`.
+- Dirigeant par l'API Recherche d'Entreprises ; puis, en option, SerpAPI et Hunter.
+- `app:prospecting:privacy` (export, effacement, purge, opposition).
+
+**Fini quand :** un contact effacé disparaît partout, une adresse opposée ne peut plus être ni ajoutée ni utilisée.
+
+### Lot 3 — Démarches
+
+- Table `outreach` et historique, brouillon par modèle ; accroche par LLM **local** en option, via le contrôle existant.
+- Écran Démarche, déclaration d'envoi.
+- Une adresse `bad` désactive le lien de messagerie ; `warn` demande confirmation.
+
+**Fini quand :** un brouillon rend toutes ses variables, aucune requête n'envoie de message, et l'historique reflète ce que vous avez déclaré.
+
+### Lot 4 — Suivi et relances
+
+- En déclarant l'envoi, une date de relance est **proposée** (J+5), modifiable ou supprimable ; rien n'est planifié sans votre validation. Aucune relance proposée pour une mairie, deux au plus.
+- Rappels Telegram par le mécanisme existant, brouillon de relance à copier.
+- Réponses **saisies à la main** (statut, date, note).
+
+**Fini quand :** une relance due est rappelée une seule fois et s'arrête dès qu'une réponse est enregistrée.
+
+### Lot 5 — Confort
+
+- Analytics communs (la candidature spontanée devient une source), contrôle de santé.
+- Score de qualification d'après le site officiel (`CompanyWebsiteInspector`, `CompanyQualificationScorer`), nettoyage « hors périmètre » sans suppression.
+- Géocodage BAN, trajets IGN, carte (Leaflet à intégrer sans assouplir la CSP : les tuiles sont une source d'images tierce à autoriser explicitement).
+- Depuis une offre : créer ou retrouver l'entreprise. Le rapprochement par nom est ambigu, vous le confirmez.
+- Annuaire French Tech : **à décider** (collecte d'une page tierce, utile pour un seul chapitre).
+
+## 6. Ce que « sans envoi » change pour les réponses
+
+Jobreach reliait une réponse à sa candidature par le `Message-ID` de l'email qu'il avait envoyé. Ici, c'est votre messagerie qui envoie : **cet identifiant est inconnu de Jobscan**.
+
+De plus, la boîte IMAP de Jobscan est une boîte **dédiée aux alertes**, pas votre boîte personnelle. La lecture automatique des réponses n'est donc pas prévue dans ces lots. Si elle devient utile, il faudra choisir entre lire un dossier de votre messagerie (corrélation par adresse et objet, moins fiable) ou introduire l'envoi par Jobscan.
+
+## 7. Portage et réécriture
+
+| De Jobreach | Traitement |
+|---|---|
+| Clients Sirene, communes, Recherche d'Entreprises, Hunter, SerpAPI, BAN, IGN | portés, avec leurs tests ajustés |
+| Score, nettoyage, qualité d'adresse, règles de relance, droits RGPD | portés (logique) |
+| Entités | réécrites pour le modèle ci-dessus |
+| Règles d'envoi écrites dans les contrôleurs | extraites en services |
+| Contrôleurs, formulaires, Twig, AssetMapper | remplacés par l'API et React |
+| Messenger, worker, MariaDB, utilisateur en base | abandonnés |
+| `ApplicationMailer`, lecture IMAP, classement des réponses | non repris |
+
+Les tests de Jobreach n'ont pas été exécutés pour établir ce plan : chaque brique est revérifiée au moment de son portage.
+
+## 8. À décider
+
+| Question | Avant le | Proposition |
+|---|---|---|
+| Reprendre les données de Jobreach (entreprises, contacts, candidatures) ? | lot 1 | si elles existent, une commande d'import unique, avec simulation préalable |
+| Modèles de message : fichier local ou écran ? | lot 0 | fichier local |
+| SerpAPI et Hunter (services payants qui reçoivent des noms) ? | lot 2 | les reporter tant que la saisie manuelle suffit |
+| Annuaire French Tech ? | lot 5 | seulement si vous visez ce chapitre |
+| Que devient le dépôt Jobreach ? | après le lot 4 | le conserver en lecture seule |

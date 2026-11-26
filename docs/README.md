@@ -29,6 +29,7 @@
 
 - [API Jobscan (`/api/v1`)](technical/API.md)
 - [Évaluation : Symfony Scheduler (et Messenger)](technical/SCHEDULER.md)
+- [Plan : module Prospection (candidature spontanée)](technical/PROSPECTION.md)
 
 ## Projet
 
