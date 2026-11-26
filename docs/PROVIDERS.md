@@ -4,6 +4,11 @@ Chaque provider implémente `JobProviderInterface` (`name()`, `isHealthy()`, `fe
 étiqueté `app.job_provider` et ne propage jamais d'exception : les erreurs réseau sont
 journalisées et relevées par `FetchDiagnostics` pour le monitoring (`provider_run`).
 
+Au démarrage de `app:jobs:run`, chaque provider est sondé via `isHealthy()` : un
+provider injoignable (ex. `SEARXNG_URL` mal configurée) est ignoré avec un
+avertissement, sans annuler le run. L'option `--skip-health-check` désactive ce
+contrôle (utile hors ligne ou en test).
+
 | Provider | Nom CLI | Activation | Date de publication | État |
 |---|---|---|---|---|
 | `RsFeedProvider` | `rss` | au moins une `JOB_FEED_URL_*` | `pubDate` / `published` (`medium`), `updated` (`low`) | validé |
@@ -14,6 +19,32 @@ journalisées et relevées par `FetchDiagnostics` pour le monitoring (`provider_
 | `LeverProvider` | `lever` | `LEVER_BOARDS` non vide | inconnue (`createdAt` non documenté) | documentation vérifiée, **non testé sur une vraie réponse** |
 | `AshbyProvider` | `ashby` | `ASHBY_BOARDS` non vide | `publishedAt` (`medium`) | documentation vérifiée, **non testé sur une vraie réponse** |
 | `EmailJobProvider` | `email` | `EMAIL_ENABLED=true` | toujours inconnue | **parsers non validés** — voir [EMAIL.md](EMAIL.md) |
+
+## RSS, RemoteOK et recherche web
+
+### RsFeedProvider
+
+Récupère les offres depuis des **flux RSS/Atom** configurés via les variables `JOB_FEED_URL_*`.
+Reddit est désactivé par défaut, son endpoint public répondant régulièrement avec HTTP 403/429.
+
+* Source identifiée automatiquement depuis le domaine du flux
+* Dépend de la qualité et de la fraîcheur des flux fournis
+* Fonctionne hors ligne si les URLs sont accessibles
+
+### RemoteOkProvider
+
+Récupère les offres depuis l'API JSON officielle de RemoteOK, configurable via
+`REMOTEOK_API_URL`.
+
+### SearxProvider
+
+Effectue des **recherches web dynamiques** via SearXNG en lançant une série de requêtes ciblées (ex : `php symfony remote job`, `mission freelance php`).
+
+* Résultats issus du web en temps réel
+* Filtrage automatique des résultats non pertinents (documentations, tutoriels, etc.)
+* Aucun coût d'API, aucune clé requise
+
+Réglage de SearXNG : [CONFIGURATION.md](CONFIGURATION.md).
 
 ## France Travail — API « Offres d'emploi » v2
 
