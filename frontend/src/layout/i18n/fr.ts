@@ -7,6 +7,7 @@ export const fr = {
       home: 'Accueil',
       jobs: 'Offres',
       applications: 'Candidatures',
+      companies: 'Entreprises',
       analytics: 'Analytics'
     },
     signedInAs: 'Connecté : {{username}}',

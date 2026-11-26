@@ -1,6 +1,6 @@
 # Plan : module Prospection (candidature spontanée)
 
-> **Statut : lot 0 livré** (socle, voir [Utiliser le socle](#utiliser-le-socle)) ; lots 1 à 5 non développés. Les points marqués « à décider » attendent une réponse avant le lot concerné.
+> **Statut : lots 0 et 1 livrés** (socle et entreprises, voir [Utiliser le module](#utiliser-le-module)) ; lots 2 à 5 non développés. Le scan n'a **pas encore été essayé sur la vraie API Sirene**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
 
 ## 1. Objectif
 
@@ -123,7 +123,7 @@ Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-c
 
 **Fini quand :** une tâche factice passe de `queued` à `done`, et un second lancement simultané ne la double pas.
 
-### Lot 1 — Entreprises
+### Lot 1 — Entreprises ✅ (à valider avec une vraie clé INSEE)
 
 - Portage : `SireneClient`, `GeoApiClient`, `EtablissementMapper`, `SireneReference`, `ProspectingScanService`.
 - Table `company`, `app:prospecting:scan`, routes de liste et de fiche, écran Entreprises.
@@ -163,20 +163,24 @@ Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-c
 - Depuis une offre : créer ou retrouver l'entreprise. Le rapprochement par nom est ambigu, vous le confirmez.
 - Annuaire French Tech : **à décider** (collecte d'une page tierce, utile pour un seul chapitre).
 
-### Utiliser le socle
+### Utiliser le module
 
-Dans `app/.env.local` : `PROSPECTING_ENABLED=true`, puis :
+Dans `app/.env.local` : `PROSPECTING_ENABLED=true` et `INSEE_TOKEN=…` (clé du [portail API de l'INSEE](https://portail-api.insee.fr/), application « Simple » abonnée à l'API Sirene), puis :
 
 ```bash
-make migrate                                   # table prospecting_run
+make migrate                                   # tables prospecting_run et company
 cd app
 php bin/console app:prospecting:init           # prospecting.yaml dans le dossier du profil
 php bin/console app:prospecting:validate       # contrôle, sans afficher le contenu
-cd ..
-make prospecting-work ARGS=--ping              # tâche sans effet : vérifie la file
+php bin/console app:prospecting:scan           # scan immédiat, en ligne de commande
 ```
 
-Le fichier `prospecting.yaml` est validé mais n'est encore lu par aucune tâche : le scan arrive au lot 1. En production, le service `cron` lance `app:prospecting:work` chaque minute ; sans l'interrupteur, la commande ne fait rien.
+L'écran **Entreprises** apparaît dans le menu. Son bouton met un scan en attente : en production, le service `cron` le lance dans la minute ; en développement, lancez `make prospecting-work`.
+
+- Un scan ajoute les établissements **nouveaux** (identité : SIRET). Un établissement déjà connu n'est ni dupliqué ni mis à jour : votre statut, votre site et vos notes ne sont jamais écrasés, mais les données Sirene ne sont pas rafraîchies.
+- Les établissements fermés ou non diffusibles sont écartés. Une information absente de Sirene reste « Inconnu ».
+- Un **entrepreneur individuel** a pour nom celui de la personne : c'est une donnée personnelle. L'effacement et l'opposition arrivent au lot 2.
+- La saisie manuelle d'une entreprise n'est pas encore proposée.
 
 ## 6. Ce que « sans envoi » change pour les réponses
 

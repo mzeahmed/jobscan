@@ -1,0 +1,129 @@
+import type {Pagination} from '@/modules/Jobs/domain/job.ts';
+
+export interface Choice {
+  value: string;
+  label: string;
+}
+
+export const natureValues = ['company', 'town_hall', 'association'] as const;
+export const statusValues = ['to_contact', 'ready', 'out_of_scope'] as const;
+
+/** Établissement tel que l'API le publie (`docs/technical/PROSPECTION.md`). Une valeur inconnue est `null`. */
+export interface CompanySummary {
+  id: number;
+  name: string;
+  siret: string;
+  commune: string | null;
+  naf_code: string | null;
+  naf_label: string | null;
+  employee_range: string | null;
+  nature: Choice;
+  status: Choice;
+}
+
+export interface CompanyDetail extends CompanySummary {
+  siren: string;
+  address: string | null;
+  postal_code: string | null;
+  legal_category: string | null;
+  headquarters: boolean;
+  founded_at: string | null;
+  website: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  statuses: Choice[];
+}
+
+export interface CompaniesPage {
+  items: CompanySummary[];
+  pagination: Pagination;
+  communes: string[];
+  naf_codes: string[];
+}
+
+export interface CompanyPatch {
+  status?: string;
+  website?: string | null;
+  notes?: string | null;
+}
+
+export interface ProspectingStatus {
+  enabled: boolean;
+  sirene_key: boolean;
+  settings_error: string | null;
+  search: {point_reference: string; radius_km: number; departments: string[]} | null;
+}
+
+export interface ProspectingRun {
+  id: number;
+  type: string;
+  status: 'queued' | 'running' | 'done' | 'failed';
+  processed: number;
+  total: number | null;
+  result: {added?: number; communes?: number; rejected_queries?: number} | null;
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
+}
+
+export const isActive = (run: ProspectingRun | undefined): boolean =>
+  run?.status === 'queued' || run?.status === 'running';
+
+export interface CompanyFilters {
+  q: string;
+  commune: string;
+  naf: string;
+  nature: string;
+  status: string;
+  sort: 'name' | 'recent';
+  page: number;
+}
+
+export const defaultCompanyFilters: CompanyFilters = {
+  q: '',
+  commune: '',
+  naf: '',
+  nature: '',
+  status: '',
+  sort: 'name',
+  page: 1
+};
+
+const oneOf = (value: string, allowed: readonly string[]): string => (allowed.includes(value) ? value : '');
+
+/** L'adresse est relue sans jamais échouer : une valeur absurde retombe sur le défaut. */
+export function parseCompanyFilters(params: URLSearchParams): CompanyFilters {
+  const text = (name: string) => (params.get(name) ?? '').trim().slice(0, 100);
+  const page = Number(params.get('page') ?? '1');
+
+  return {
+    q: text('q'),
+    commune: text('commune'),
+    naf: text('naf'),
+    nature: oneOf(text('nature'), natureValues),
+    status: oneOf(text('status'), statusValues),
+    sort: params.get('sort') === 'recent' ? 'recent' : 'name',
+    page: Number.isInteger(page) && page >= 1 && page <= 100000 ? page : 1
+  };
+}
+
+export function companyFiltersToParams(filters: CompanyFilters): URLSearchParams {
+  const params = new URLSearchParams();
+
+  for (const name of ['q', 'commune', 'naf', 'nature', 'status'] as const) {
+    if (filters[name] !== '') {
+      params.set(name, filters[name]);
+    }
+  }
+
+  if (filters.sort !== 'name') {
+    params.set('sort', filters.sort);
+  }
+
+  if (filters.page > 1) {
+    params.set('page', String(filters.page));
+  }
+
+  return params;
+}

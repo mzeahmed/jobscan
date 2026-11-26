@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Api;
+
+use App\Entity\Company;
+use App\Entity\ProspectingRun;
+use App\Prospecting\CompanyNature;
+use App\Tests\Integration\WebTestCaseBase;
+
+final class ProspectingApiTest extends WebTestCaseBase
+{
+    private string $token = '';
+
+    private function enable(string $enabled = 'true'): void
+    {
+        $this->restartWithEnvironment('PROSPECTING_ENABLED', $enabled);
+        $this->client->request('POST', '/api/v1/auth/login', server: ['CONTENT_TYPE' => 'application/json'], content: (string) json_encode(['username' => 'admin', 'password' => self::PASSWORD]));
+        $this->token = $this->json()['data']['access_token'];
+        $this->client->getCookieJar()->clear();
+    }
+
+    /** @return array<mixed> */
+    private function json(): array
+    {
+        return json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private function send(string $method, string $path, mixed $body = null, bool $authenticated = true): int
+    {
+        $server = ['CONTENT_TYPE' => 'application/json'] + ($authenticated ? ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->token] : []);
+        $this->client->request($method, '/api/v1/prospecting' . $path, server: $server, content: $body === null ? null : (string) json_encode($body));
+
+        return $this->client->getResponse()->getStatusCode();
+    }
+
+    private function company(string $siret, string $name, string $commune = 'Marseille'): int
+    {
+        $company = new Company($siret, substr($siret, 0, 9), $name, CompanyNature::Company, new \DateTimeImmutable(), commune: $commune, nafCode: '62.01Z');
+        $this->entityManager->persist($company);
+        $this->entityManager->flush();
+
+        return (int) $company->getId();
+    }
+
+    public function testEveryRouteRequiresAToken(): void
+    {
+        $this->enable();
+
+        foreach (['', '/companies', '/companies/1', '/runs'] as $path) {
+            self::assertSame(401, $this->send('GET', $path, authenticated: false), $path);
+        }
+
+        self::assertSame(401, $this->send('POST', '/runs', ['type' => 'scan'], authenticated: false));
+    }
+
+    public function testADisabledModuleOnlySaysSo(): void
+    {
+        $this->enable('false');
+
+        self::assertSame(200, $this->send('GET', ''));
+        self::assertFalse($this->json()['data']['enabled']);
+        self::assertSame(404, $this->send('GET', '/companies'));
+        self::assertSame(404, $this->send('POST', '/runs', ['type' => 'scan']));
+        self::assertSame(0, $this->entityManager->getRepository(ProspectingRun::class)->count([]));
+    }
+
+    public function testCompaniesAreFilteredAndInvalidFiltersRefused(): void
+    {
+        $this->enable();
+        $this->company('11111111100011', 'Alpha 100% web');
+        $this->company('22222222200022', 'Bêta', 'Aubagne');
+
+        $this->send('GET', '/companies?q=100%25');
+        self::assertSame(['Alpha 100% web'], array_column($this->json()['data']['items'], 'name'));
+
+        $this->send('GET', '/companies?commune=Aubagne&page=9');
+        $data = $this->json()['data'];
+        self::assertSame(['Bêta'], array_column($data['items'], 'name'));
+        self::assertSame(1, $data['pagination']['page']);
+        self::assertSame(['Aubagne', 'Marseille'], $data['communes']);
+
+        self::assertSame(422, $this->send('GET', '/companies?status=nimporte&sort=x'));
+        self::assertSame(['status', 'sort'], array_keys($this->json()['data']['errors']));
+    }
+
+    public function testOnlyYourOwnFieldsCanBeChanged(): void
+    {
+        $this->enable();
+        $id = $this->company('11111111100011', 'Alpha');
+
+        self::assertSame(200, $this->send('PATCH', '/companies/' . $id, ['status' => 'ready', 'website' => 'https://alpha.example', 'notes' => 'À voir']));
+        self::assertSame(['ready', 'https://alpha.example', 'À voir'], [$this->json()['data']['company']['status']['value'], $this->json()['data']['company']['website'], $this->json()['data']['company']['notes']]);
+
+        self::assertSame(422, $this->send('PATCH', '/companies/' . $id, ['website' => 'javascript:alert(1)', 'name' => 'Pirate']));
+        self::assertSame(['name', 'website'], array_keys($this->json()['data']['errors']));
+        $this->send('GET', '/companies/' . $id);
+        self::assertSame(['Alpha', 'https://alpha.example'], [$this->json()['data']['company']['name'], $this->json()['data']['company']['website']]);
+
+        self::assertSame(404, $this->send('GET', '/companies/999'));
+    }
+
+    public function testAScanIsQueuedOnlyOnce(): void
+    {
+        $this->enable();
+
+        self::assertSame(202, $this->send('POST', '/runs', ['type' => 'scan']));
+        $id = $this->json()['data']['run']['id'];
+        self::assertSame(409, $this->send('POST', '/runs', ['type' => 'scan']));
+        self::assertSame(422, $this->send('POST', '/runs', ['type' => 'autre']));
+
+        $this->send('GET', '/runs');
+        self::assertSame([['queued', $id]], array_map(static fn (array $r): array => [$r['status'], $r['id']], $this->json()['data']['items']));
+        self::assertSame(200, $this->send('GET', '/runs/' . $id));
+    }
+}

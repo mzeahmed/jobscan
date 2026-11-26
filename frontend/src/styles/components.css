@@ -196,7 +196,9 @@
 /* --- Champ de formulaire --- */
 .js-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 5px;
+  min-width: 0;
 }
 
 .js-field-label {
@@ -206,6 +208,7 @@
 }
 
 .js-input {
+  width: 100%;
   min-height: 42px;
   padding: 8px 12px;
   border: 1px solid var(--c-border);

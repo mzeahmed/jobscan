@@ -183,6 +183,14 @@ services:
         arguments:
             $directory: '%app.profile.directory%'
 
+    App\Prospecting\Sirene\SireneClient:
+        arguments:
+            $apiKey: '%env(default:app.prospecting.empty:INSEE_TOKEN)%'
+
+    App\Prospecting\ProspectingModule:
+        arguments:
+            $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
+
     App\Command\ProspectingWorkCommand:
         arguments:
             $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'

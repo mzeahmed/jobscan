@@ -1,0 +1,20 @@
+/* Écrans de prospection : tableau de texte et fiche entreprise. */
+.js-table-text th,
+.js-table-text td {
+  text-align: left;
+  white-space: normal;
+}
+
+.js-company-data {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.js-company-data dt {
+  color: var(--c-text-muted);
+  font-size: 12px;
+}
+
+.js-company-data dd {
+  overflow-wrap: anywhere;
+}

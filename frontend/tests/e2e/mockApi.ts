@@ -1,6 +1,7 @@
 import type {Page} from '@playwright/test';
 import {type AnalyticsMock, emptyReport, handleAnalytics, type MockReport} from './mockAnalytics.ts';
 import {type ApplicationsMock, handleApplications, type MockApplication} from './mockApplications.ts';
+import {handleProspecting, type ProspectingMock} from './mockProspecting.ts';
 import {handleJobs, type JobsMock, type MockJob} from './mockJobs.ts';
 
 /** État de l'API simulée, modifiable pendant un test pour reproduire une panne ou une reprise. */
@@ -21,6 +22,8 @@ export interface ApiState {
   applications: ApplicationsMock;
   /** Rapport simulé et journal des fenêtres demandées (voir `mockAnalytics.ts`). */
   analytics: AnalyticsMock;
+  /** Prospection simulée, désactivée par défaut (voir `mockProspecting.ts`). */
+  prospecting: ProspectingMock;
 }
 
 export const ACCESS_TOKEN = 'jeton-d-acces-de-test';
@@ -46,14 +49,15 @@ function failure(code: string, message: string) {
  */
 export async function mockApi(
   page: Page,
-  initial: Partial<Omit<ApiState, 'jobs' | 'applications' | 'analytics'>> & {
+  initial: Partial<Omit<ApiState, 'jobs' | 'applications' | 'analytics' | 'prospecting'>> & {
+    prospecting?: Partial<ProspectingMock>;
     jobs?: MockJob[];
     applications?: MockApplication[];
     cvVersions?: {id: string; label: string}[];
     report?: MockReport;
   } = {}
 ): Promise<ApiState> {
-  const {jobs = [], applications = [], cvVersions = [], report = emptyReport(), ...rest} = initial;
+  const {jobs = [], applications = [], cvVersions = [], report = emptyReport(), prospecting = {}, ...rest} = initial;
   const state: ApiState = {
     session: false,
     unavailable: false,
@@ -71,6 +75,16 @@ export async function mockApi(
       writeStatus: 0
     },
     analytics: {report, queries: [], status: 0},
+    prospecting: {
+      enabled: false,
+      sireneKey: true,
+      companies: [],
+      runs: [],
+      listQueries: [],
+      patches: [],
+      scans: 0,
+      ...prospecting
+    },
     ...rest
   };
 
@@ -143,6 +157,7 @@ export async function mockApi(
         if (
           (await handleJobs(state.jobs, route, request.method(), path, new URL(request.url()))) ||
           (await handleApplications(state.applications, route, request.method(), path, new URL(request.url()))) ||
+          (await handleProspecting(state.prospecting, route, request.method(), path, new URL(request.url()))) ||
           (await handleAnalytics(state.analytics, route, request.method(), path, new URL(request.url())))
         ) {
           return;

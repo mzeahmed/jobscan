@@ -37,6 +37,7 @@ Seul le **hash** est stocké, jamais le mot de passe. Il n'y a qu'un compte : ou
 
 - **Offres** (`/jobs`) : filtres et tri dans l'adresse, *Suivre* (brouillon : rien n'est envoyé), *Sauvegarder*, *Ignorer*, *Archiver*, *Retirer la décision*.
 - **Candidatures** (`/applications`, `/applications/:id`) : onglets par statut, relances dues, changement de statut (transitions permises, date et note), informations, historique.
+- **Entreprises** (`/companies`, si la [prospection](../technical/PROSPECTION.md) est activée) : scan Sirene, liste filtrable, fiche avec statut, site et notes.
 - **Analytics** (`/analytics`) : parcours, répartitions, rendement des sources ; « x/y » sous 5 candidatures.
 
 Détail des écrans et des routes : [API.md](../technical/API.md).

@@ -7,6 +7,7 @@ import {fr as systemFr} from '@/modules/System/i18n/fr.ts';
 import {fr as jobsFr} from '@/modules/Jobs/i18n/fr.ts';
 import {fr as analyticsFr} from '@/modules/Analytics/i18n/fr.ts';
 import {fr as applicationsFr} from '@/modules/Applications/i18n/fr.ts';
+import {fr as prospectingFr} from '@/modules/Prospecting/i18n/fr.ts';
 
 /** Français seul pour l'instant ; ajouter une langue = un fichier `en.ts` par module et une entrée ici. */
 export const supportedLocales = ['fr'] as const;
@@ -21,7 +22,8 @@ const resources = {
       ...systemFr,
       ...jobsFr,
       ...applicationsFr,
-      ...analyticsFr
+      ...analyticsFr,
+      ...prospectingFr
     }
   }
 } as const;

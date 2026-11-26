@@ -7,11 +7,14 @@ import {Button} from '@/design-system/components/Button.tsx';
 import {Icon} from '@/design-system/components/Icon.tsx';
 import {InlineAlert} from '@/design-system/components/InlineAlert.tsx';
 import {navigation} from '@/layout/config/navigation.ts';
+import {useProspectingStatus} from '@/modules/Prospecting/hooks/useProspecting.ts';
 
 /** Coque de l'application : navigation, utilisateur connecté, déconnexion, zone de contenu. */
 export function AppShell() {
   const {t} = useTranslation();
   const {user, logout} = useAuth();
+  const prospecting = useProspectingStatus().data?.enabled === true;
+  const items = navigation.filter((item) => !item.prospecting || prospecting);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
 
@@ -44,7 +47,7 @@ export function AppShell() {
           <div className="js-nav-label" aria-hidden="true">
             {t('layout.nav.section')}
           </div>
-          {navigation.map((item) => (
+          {items.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className="js-nav-link">
               <Icon icon={item.icon} />
               {t(item.labelKey)}

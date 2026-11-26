@@ -8,6 +8,8 @@ import {Login} from '@/modules/Auth/Login.tsx';
 import {ApplicationDetailPage} from '@/modules/Applications/ApplicationDetailPage.tsx';
 import {ApplicationsPage} from '@/modules/Applications/ApplicationsPage.tsx';
 import {JobsPage} from '@/modules/Jobs/JobsPage.tsx';
+import {CompaniesPage} from '@/modules/Prospecting/CompaniesPage.tsx';
+import {CompanyPage} from '@/modules/Prospecting/CompanyPage.tsx';
 import {HomePage} from '@/modules/System/HomePage.tsx';
 import {QueryProvider} from '@/queries/QueryProvider.tsx';
 import {ProtectedRoute} from '@/routes/ProtectedRoute.tsx';
@@ -29,6 +31,8 @@ function App() {
                   <Route path="/jobs" element={<JobsPage />} />
                   <Route path="/applications" element={<ApplicationsPage />} />
                   <Route path="/applications/:id" element={<ApplicationDetailPage />} />
+                  <Route path="/companies" element={<CompaniesPage />} />
+                  <Route path="/companies/:id" element={<CompanyPage />} />
                   <Route path="/analytics" element={<AnalyticsPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>

@@ -14,7 +14,12 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 
 #### Added
 
+- Prospection, lot 1 : scan Sirene (`app:prospecting:scan` ou bouton de l'écran), entreprises dédupliquées par SIRET (table `company`, migration non destructive), routes `/api/v1/prospecting/*`, écrans Entreprises (liste filtrable et fiche). Réglage `INSEE_TOKEN`. Non essayé sur la vraie API. 5 tests Playwright.
 - Prospection, lot 0 (désactivée par défaut, `PROSPECTING_ENABLED`) : réglages locaux `prospecting.yaml` (`app:prospecting:init|validate`), file de tâches `prospecting_run` exécutée par `app:prospecting:work` (crontab, `make prospecting-work`). Migration non destructive.
+
+#### Fixed
+
+- Écran React : un champ ne déborde plus d'une colonne de filtres étroite (page Offres comprise).
 
 #### Changed
 
