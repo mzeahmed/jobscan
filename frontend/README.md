@@ -1,6 +1,6 @@
 # Jobscan — front React
 
-Interface de Jobscan, qui consomme l'API Symfony `/api/v1` (voir `../docs/API.md`).
+Interface de Jobscan, qui consomme l'API Symfony `/api/v1` (voir `../docs/technical/API.md`).
 
 Écran unique de Jobscan (offres, candidatures, analytics). En production il est construit dans l'image nginx (`../.docker/nginx/Dockerfile`).
 Les en-têtes de sécurité (CSP) sont définis dans `security-headers.conf`, source unique pour nginx et Vite.

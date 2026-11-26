@@ -2,7 +2,7 @@ import {SYMFONY_API_URL} from '@/api/symfonyApiUrl.ts';
 import i18n from '@/i18n/i18n.ts';
 
 /**
- * Contrat d'authentification de l'API (lot API 1, voir docs/API.md) :
+ * Contrat d'authentification de l'API (lot API 1, voir docs/technical/API.md) :
  * `POST /auth/login {username, password}`, `POST /auth/refresh`, `POST /auth/logout`. Le jeton d'accès est
  * renvoyé dans la réponse et gardé en mémoire ; le jeton de rafraîchissement est un cookie HttpOnly.
  */

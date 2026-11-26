@@ -1,6 +1,6 @@
 # Configuration
 
-Le modèle complet et à jour des variables est [`app/.env.example`](../app/.env.example).
+Le modèle complet et à jour des variables est [`app/.env.example`](../../app/.env.example).
 
 ## Variables d'environnement — `app/.env.local`
 
@@ -217,7 +217,7 @@ L'IA extrait, **indépendamment de tout profil candidat**, les exigences structu
 
 Chaque information est **ancrée dans le texte de l'annonce** : ce que le modèle invente est écarté. Une information absente reste
 inconnue, jamais « non ». L'annonce est traitée comme une donnée non fiable (consignes détectées et retirées, réponse validée).
-Le score final reste calculé en PHP. Voir [docs/EXTRACTION.md](EXTRACTION.md).
+Le score final reste calculé en PHP. Voir [docs/features/EXTRACTION.md](../features/EXTRACTION.md).
 
 En cas d'échec de l'analyse IA, JOBSCAN utilise un **fallback heuristique** basé sur des règles locales. Les offres analysées avant
 l'extraction structurée se mettent à jour avec `php bin/console app:jobs:analyze --outdated`.
@@ -275,4 +275,4 @@ Le score sur 100 est calculé en PHP à partir de `app.profile.scoring.compute` 
 | Stage | −50 |
 | Alternance | −50 |
 
-Sans profil de recherche actif, une notification part à partir de **60/100** ; avec un profil, c'est le [matching](MATCHING.md) qui décide.
+Sans profil de recherche actif, une notification part à partir de **60/100** ; avec un profil, c'est le [matching](../features/MATCHING.md) qui décide.

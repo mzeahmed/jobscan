@@ -5,7 +5,7 @@ export interface MockStatus {
   label: string;
 }
 
-/** Candidature simulée : mêmes champs que `GET /api/v1/applications/{id}` (docs/API.md). */
+/** Candidature simulée : mêmes champs que `GET /api/v1/applications/{id}` (docs/technical/API.md). */
 export interface MockApplication {
   id: number;
   status: MockStatus;

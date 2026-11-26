@@ -42,7 +42,7 @@ final readonly class ApplicationAssistant
     {
         $candidate = $this->profiles->candidate();
         if ($candidate === null) {
-            throw new AssistantException('Aucun profil candidat : le brouillon repose sur ce que vous y déclarez (voir docs/PROFILE.md).');
+            throw new AssistantException('Aucun profil candidat : le brouillon repose sur ce que vous y déclarez (voir docs/features/PROFILE.md).');
         }
 
         $match = $searchProfileId === null ? $this->matches->findBestEligible($job) : $this->matches->findOneByJobAndProfile($job, $searchProfileId);

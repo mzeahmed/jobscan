@@ -7,7 +7,7 @@ services:
         # Ports décalés (443→8443, 8080→9080) pour coexister avec le Traefik
         # d'un autre projet Docker déjà sur les ports standards. Si 443/8080
         # sont libres, remettre "443:443"/"8080:8080" pour des URLs sans port
-        # (voir docs/INSTALLATION.md).
+        # (voir docs/guides/INSTALLATION.md).
         ports:
             - "8443:443"
             # Tableau de bord sans authentification (`insecure: true`) : réservé à cette machine.

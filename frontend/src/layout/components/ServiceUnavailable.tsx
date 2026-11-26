@@ -2,7 +2,7 @@ import {useTranslation} from 'react-i18next';
 import {useAuth} from '@/auth/useAuth.ts';
 import {Button} from '@/design-system/components/Button.tsx';
 
-/** Réglages côté serveur nécessaires à la connexion (voir docs/UI.md) : des noms et des commandes, jamais de valeur. */
+/** Réglages côté serveur nécessaires à la connexion (voir docs/guides/UI.md) : des noms et des commandes, jamais de valeur. */
 const SETTINGS = [
   {name: 'JOBSCAN_UI_PASSWORD_HASH', command: 'php bin/console app:ui:hash-password'},
   {name: 'JOBSCAN_API_JWT_SECRET', command: 'openssl rand -hex 32'}

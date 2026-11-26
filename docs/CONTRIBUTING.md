@@ -6,7 +6,7 @@ Merci de l'intérêt porté au projet. Ce guide explique comment installer, lanc
 
 ## Prérequis
 
-- PHP 8.4.1+ (contrainte de Symfony 8.1 ; voir [TROUBLESHOOTING.md](TROUBLESHOOTING.md) si le `php` par défaut de la machine est plus ancien)
+- PHP 8.4.1+ (contrainte de Symfony 8.1 ; voir [TROUBLESHOOTING.md](guides/TROUBLESHOOTING.md) si le `php` par défaut de la machine est plus ancien)
 - Composer
 - Symfony CLI
 - SQLite

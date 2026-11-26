@@ -27,10 +27,10 @@ parameters:
     app.health.disk_critical_percent: 5
     app.telegram.empty: ''
     app.trusted_proxies_default: ''
-    # Interface web : compte unique. Sans JOBSCAN_UI_PASSWORD_HASH, personne ne peut se connecter (voir docs/UI.md).
+    # Interface web : compte unique. Sans JOBSCAN_UI_PASSWORD_HASH, personne ne peut se connecter (voir docs/guides/UI.md).
     app.ui.default_user: admin
     app.ui.default_hash: ''
-    # API : secret des jetons d'accès (voir docs/API.md). Vide : l'authentification de l'API est désactivée.
+    # API : secret des jetons d'accès (voir docs/technical/API.md). Vide : l'authentification de l'API est désactivée.
     app.api.jwt_secret_default: ''
     # Autorisation d'envoyer des faits du profil à un LLM distant : désactivée tant que ASSISTANT_ALLOW_REMOTE_LLM n'est pas à true.
     app.assistant.allow_remote_default: ''

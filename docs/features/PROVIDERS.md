@@ -18,6 +18,9 @@ contrôle (utile hors ligne ou en test).
 | `GreenhouseProvider` | `greenhouse` | `GREENHOUSE_BOARDS` non vide | inconnue (`updated_at` n'est pas une publication) | documentation vérifiée, **non testé sur une vraie réponse** |
 | `LeverProvider` | `lever` | `LEVER_BOARDS` non vide | inconnue (`createdAt` non documenté) | documentation vérifiée, **non testé sur une vraie réponse** |
 | `AshbyProvider` | `ashby` | `ASHBY_BOARDS` non vide | `publishedAt` (`medium`) | documentation vérifiée, **non testé sur une vraie réponse** |
+| `RecruiteeProvider` | `recruitee` | `RECRUITEE_BOARDS` non vide | `published_at` (`medium`) | essayé sur un board réel ; API sans documentation éditeur lue |
+| `WorkableProvider` | `workable` | `WORKABLE_BOARDS` non vide | `published_on` (`medium`) | essayé sur un board réel ; API sans documentation éditeur lue |
+| `SmartRecruitersProvider` | `smartrecruiters` | `SMARTRECRUITERS_BOARDS` non vide | `releasedDate` (`medium`) | essayé sur un board réel ; API documentée |
 | `EmailJobProvider` | `email` | `EMAIL_ENABLED=true` | toujours inconnue | **parsers non validés** — voir [EMAIL.md](EMAIL.md) |
 
 ## RSS, RemoteOK et recherche web
@@ -44,7 +47,7 @@ Effectue des **recherches web dynamiques** via SearXNG en lançant une série de
 * Filtrage automatique des résultats non pertinents (documentations, tutoriels, etc.)
 * Aucun coût d'API, aucune clé requise
 
-Réglage de SearXNG : [CONFIGURATION.md](CONFIGURATION.md).
+Réglage de SearXNG : [CONFIGURATION.md](../guides/CONFIGURATION.md).
 
 ## France Travail — API « Offres d'emploi » v2
 

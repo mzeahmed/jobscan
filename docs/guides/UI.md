@@ -1,6 +1,6 @@
 # Écran React et accès
 
-L'interface de JOBSCAN est un écran React (`frontend/`) qui parle à Symfony **uniquement** par l'API `/api/v1` ([API.md](API.md)). Il contient des données personnelles (contacts de recruteurs, messages envoyés, notes) : il est **fermé par défaut**. Tant qu'aucun mot de passe ni secret de signature n'est configuré, personne ne peut se connecter.
+L'interface de JOBSCAN est un écran React (`frontend/`) qui parle à Symfony **uniquement** par l'API `/api/v1` ([API.md](../technical/API.md)). Il contient des données personnelles (contacts de recruteurs, messages envoyés, notes) : il est **fermé par défaut**. Tant qu'aucun mot de passe ni secret de signature n'est configuré, personne ne peut se connecter.
 
 > **Changement de comportement** : l'ancienne interface Twig (`/job`, `/applications`, `/login` servis par Symfony) a été **supprimée**. Ces adresses n'existent plus côté Symfony ; l'écran React sert `/jobs`, `/applications`, `/analytics` et `/login` (routes du navigateur).
 
@@ -39,7 +39,7 @@ Seul le **hash** est stocké, jamais le mot de passe. Il n'y a qu'un compte : ou
 - **Candidatures** (`/applications`, `/applications/:id`) : onglets par statut, relances dues, changement de statut (transitions permises, date et note), informations, historique.
 - **Analytics** (`/analytics`) : parcours, répartitions, rendement des sources ; « x/y » sous 5 candidatures.
 
-Détail des écrans et des routes : [API.md](API.md).
+Détail des écrans et des routes : [API.md](../technical/API.md).
 
 ## Exposition
 
@@ -50,7 +50,7 @@ Détail des écrans et des routes : [API.md](API.md).
 
 ## Développer l'écran
 
-Voir [`frontend/README.md`](../frontend/README.md) : `make front-check` (types, lint, format, build), `make front-e2e` (Playwright, API simulée), `make front-bash`.
+Voir [`frontend/README.md`](../../frontend/README.md) : `make front-check` (types, lint, format, build), `make front-e2e` (Playwright, API simulée), `make front-bash`.
 
 ## Limites
 

@@ -291,7 +291,7 @@ final readonly class HealthService
         }
 
         if ($candidate === null) {
-            return [HealthCheck::warning('profils', 'profil candidat absent : pas de matching ni de notifications fondées sur le profil (voir docs/PROFILE.md)')];
+            return [HealthCheck::warning('profils', 'profil candidat absent : pas de matching ni de notifications fondées sur le profil (voir docs/features/PROFILE.md)')];
         }
 
         if ($searchProfiles === []) {

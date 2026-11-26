@@ -21,7 +21,7 @@ use App\Email\Parser\WelcomeToTheJungleEmailParser;
 /**
  * ⚠ Les fixtures sont reconstruites (aucun vrai email disponible) : ces tests prouvent le
  * comportement des parsers sur la mise en page supposée, pas sur les emails réels des
- * plateformes. Voir docs/EMAIL.md pour l'état de validation de chaque parser.
+ * plateformes. Voir docs/features/EMAIL.md pour l'état de validation de chaque parser.
  */
 final class EmailParsersTest extends TestCase
 {

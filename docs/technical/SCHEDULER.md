@@ -1,6 +1,6 @@
 # Évaluation : Symfony Scheduler (et Messenger)
 
-**Décision : ne pas adopter Scheduler ni Messenger pour l'instant.** La planification actuelle (service `cron` de la [pile Docker autonome](DEPLOY.md), supercronic) couvre le besoin ; Scheduler apporterait surtout un rattrapage des exécutions manquées dont l'application n'a pas besoin, au prix d'un processus permanent, de dépendances et d'un défaut réel (exécution en série). Voir « Quand réviser cette décision ».
+**Décision : ne pas adopter Scheduler ni Messenger pour l'instant.** La planification actuelle (service `cron` de la [pile Docker autonome](../guides/DEPLOY.md), supercronic) couvre le besoin ; Scheduler apporterait surtout un rattrapage des exécutions manquées dont l'application n'a pas besoin, au prix d'un processus permanent, de dépendances et d'un défaut réel (exécution en série). Voir « Quand réviser cette décision ».
 
 ## Méthode
 

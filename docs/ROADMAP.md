@@ -17,17 +17,17 @@ JOBSCAN est un copilote de recherche d'emploi auto-hébergé : il collecte des o
 
 ## Fait
 
-- **Collecte** : RSS, RemoteOK, SearXNG, job boards ATS ([PROVIDERS](PROVIDERS.md)) ; persistance avant analyse, déduplication multi-sources, monitoring des providers
-- **Analyse et matching** : extraction structurée validée ([EXTRACTION](EXTRACTION.md)), profil candidat et profils de recherche ([PROFILE](PROFILE.md)), scores de compatibilité, fraîcheur et priorité ([MATCHING](MATCHING.md))
-- **Alertes** : notifications et boutons Telegram, rappels de relance ([NOTIFICATIONS](NOTIFICATIONS.md), [TELEGRAM](TELEGRAM.md), [REMINDERS](REMINDERS.md))
-- **Candidatures** : suivi, gestion des CV, brouillons de message ([APPLICATIONS](APPLICATIONS.md), [CV](CV.md), [ASSISTANT](ASSISTANT.md))
-- **Interface** : API `/api/v1` et écran React ([API](API.md), [UI](UI.md))
-- **Exploitation** : déploiement Docker autonome, analytics, contrôle de santé et rapports ([DEPLOY](DEPLOY.md), [ANALYTICS](ANALYTICS.md), [MONITORING](MONITORING.md))
+- **Collecte** : RSS, RemoteOK, SearXNG, job boards ATS ([PROVIDERS](features/PROVIDERS.md)) ; persistance avant analyse, déduplication multi-sources, monitoring des providers
+- **Analyse et matching** : extraction structurée validée ([EXTRACTION](features/EXTRACTION.md)), profil candidat et profils de recherche ([PROFILE](features/PROFILE.md)), scores de compatibilité, fraîcheur et priorité ([MATCHING](features/MATCHING.md))
+- **Alertes** : notifications et boutons Telegram, rappels de relance ([NOTIFICATIONS](features/NOTIFICATIONS.md), [TELEGRAM](features/TELEGRAM.md), [REMINDERS](features/REMINDERS.md))
+- **Candidatures** : suivi, gestion des CV, brouillons de message ([APPLICATIONS](features/APPLICATIONS.md), [CV](features/CV.md), [ASSISTANT](features/ASSISTANT.md))
+- **Interface** : API `/api/v1` et écran React ([API](technical/API.md), [UI](guides/UI.md))
+- **Exploitation** : déploiement Docker autonome, analytics, contrôle de santé et rapports ([DEPLOY](guides/DEPLOY.md), [ANALYTICS](features/ANALYTICS.md), [MONITORING](features/MONITORING.md))
 
 ## Ouvert
 
-- [ ] **Alertes email** : codées, à valider sur de vrais emails ([EMAIL](EMAIL.md))
-- [ ] **France Travail** : code prêt et désactivé, accès à l'API restreint ([PROVIDERS](PROVIDERS.md))
+- [ ] **Alertes email** : codées, à valider sur de vrais emails ([EMAIL](features/EMAIL.md))
+- [ ] **France Travail** : code prêt et désactivé, accès à l'API restreint ([PROVIDERS](features/PROVIDERS.md))
 - [ ] **Front** : passage à i18next 26 (avis de sécurité modéré sur la version 25)
 - [ ] **Prompt IA** bilingue FR/EN
 - [ ] **PostgreSQL / MySQL** : seul SQLite est pris en charge
@@ -37,4 +37,4 @@ JOBSCAN est un copilote de recherche d'emploi auto-hébergé : il collecte des o
 
 ## Écarté pour l'instant
 
-- **Symfony Scheduler et Messenger** : cron suffit, voir [SCHEDULER](SCHEDULER.md)
+- **Symfony Scheduler et Messenger** : cron suffit, voir [SCHEDULER](technical/SCHEDULER.md)

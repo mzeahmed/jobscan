@@ -12,7 +12,7 @@ Les notifications ([NOTIFICATIONS.md](NOTIFICATIONS.md)) portent des **boutons**
 | 🚫 Ignorer | Marque l'offre « ignorée » : plus notifiée ni proposée, mais conservée. |
 | ↩️ Annuler | Retire la décision. |
 
-Le clavier du message est mis à jour après chaque action. Les actions plus fines (dates, notes, CV, message envoyé) se font dans l'[interface web](UI.md) ou en ligne de commande.
+Le clavier du message est mis à jour après chaque action. Les actions plus fines (dates, notes, CV, message envoyé) se font dans l'[interface web](../guides/UI.md) ou en ligne de commande.
 
 ## Boutons d'un rappel de relance
 

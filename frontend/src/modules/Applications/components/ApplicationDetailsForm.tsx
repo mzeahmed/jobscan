@@ -18,7 +18,7 @@ interface ApplicationDetailsFormProps {
   options: ApplicationOptions;
 }
 
-/** Texte vide = champ effacé (`null`) : c'est le contrat de `PATCH` (docs/API.md). */
+/** Texte vide = champ effacé (`null`) : c'est le contrat de `PATCH` (docs/technical/API.md). */
 const orNull = (value: FormDataEntryValue | null): string | null => {
   const text = String(value ?? '').trim();
 

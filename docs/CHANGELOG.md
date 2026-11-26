@@ -14,6 +14,7 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 
 #### Changed
 
+- Docs rangées dans `docs/guides/`, `docs/features/` et `docs/technical/`, avec un sommaire `docs/README.md` ; trois providers ATS ajoutés au tableau.
 - README ramené à l'essentiel ; le détail est dans `docs/INSTALLATION.md`, `docs/CONFIGURATION.md`, `docs/COLLECTION.md` et `docs/PROVIDERS.md`. Barème de scoring corrigé d'après `jobscan.yaml`.
 - Docs : commandes `make` et exemple de provider corrigés, `ROADMAP.md` réécrite, dates du journal alignées sur les commits.
 

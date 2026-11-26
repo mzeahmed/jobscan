@@ -1,6 +1,6 @@
 import type {Route} from '@playwright/test';
 
-/** Offre simulée : mêmes champs que `GET /api/v1/jobs` (docs/API.md). */
+/** Offre simulée : mêmes champs que `GET /api/v1/jobs` (docs/technical/API.md). */
 export interface MockJob {
   id: number;
   title: string | null;

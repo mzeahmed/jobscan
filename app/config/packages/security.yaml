@@ -1,5 +1,5 @@
 # Compte unique local, identifiants dans l'environnement (jamais dans le dépôt) : celui de la connexion à l'API.
-# Tout est refusé tant qu'aucun mot de passe n'est configuré (JOBSCAN_UI_PASSWORD_HASH, voir docs/API.md).
+# Tout est refusé tant qu'aucun mot de passe n'est configuré (JOBSCAN_UI_PASSWORD_HASH, voir docs/technical/API.md).
 security:
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'

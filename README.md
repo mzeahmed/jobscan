@@ -18,15 +18,15 @@ Les réglages par défaut visent PHP / Symfony / WordPress, et s'adaptent à un 
 
 | Domaine | Ce que fait JOBSCAN | Documentation |
 |---|---|---|
-| Collecte | RSS, RemoteOK, recherche web (SearXNG), job boards ATS ; déduplication, monitoring | [Collecte](docs/COLLECTION.md), [Providers](docs/PROVIDERS.md) |
-| Analyse | Extraction structurée, ancrée dans le texte de l'annonce | [Extraction](docs/EXTRACTION.md) |
-| Matching | Compatibilité, fraîcheur et priorité selon vos profils de recherche | [Profil](docs/PROFILE.md), [Matching](docs/MATCHING.md) |
-| Alertes | Notifications et boutons Telegram, rappels de relance | [Notifications](docs/NOTIFICATIONS.md), [Telegram](docs/TELEGRAM.md), [Rappels](docs/REMINDERS.md) |
-| Candidatures | Suivi, versions de CV, brouillons de message | [Candidatures](docs/APPLICATIONS.md), [CV](docs/CV.md), [Assistant](docs/ASSISTANT.md) |
-| Interface | Écran React protégé et API `/api/v1` | [Écran et accès](docs/UI.md), [API](docs/API.md) |
-| Pilotage | Analytics, contrôle de santé, rapports | [Analytics](docs/ANALYTICS.md), [Monitoring](docs/MONITORING.md) |
+| Collecte | RSS, RemoteOK, recherche web (SearXNG), job boards ATS ; déduplication, monitoring | [Collecte](docs/features/COLLECTION.md), [Providers](docs/features/PROVIDERS.md) |
+| Analyse | Extraction structurée, ancrée dans le texte de l'annonce | [Extraction](docs/features/EXTRACTION.md) |
+| Matching | Compatibilité, fraîcheur et priorité selon vos profils de recherche | [Profil](docs/features/PROFILE.md), [Matching](docs/features/MATCHING.md) |
+| Alertes | Notifications et boutons Telegram, rappels de relance | [Notifications](docs/features/NOTIFICATIONS.md), [Telegram](docs/features/TELEGRAM.md), [Rappels](docs/features/REMINDERS.md) |
+| Candidatures | Suivi, versions de CV, brouillons de message | [Candidatures](docs/features/APPLICATIONS.md), [CV](docs/features/CV.md), [Assistant](docs/features/ASSISTANT.md) |
+| Interface | Écran React protégé et API `/api/v1` | [Écran et accès](docs/guides/UI.md), [API](docs/technical/API.md) |
+| Pilotage | Analytics, contrôle de santé, rapports | [Analytics](docs/features/ANALYTICS.md), [Monitoring](docs/features/MONITORING.md) |
 
-Les alertes par email et l'API France Travail sont codées mais **désactivées et non validées** ([Email](docs/EMAIL.md), [Providers](docs/PROVIDERS.md)).
+Les alertes par email et l'API France Travail sont codées mais **désactivées et non validées** ([Email](docs/features/EMAIL.md), [Providers](docs/features/PROVIDERS.md)).
 
 ## Architecture
 
@@ -62,9 +62,9 @@ make migrate
 make run-pipeline
 ```
 
-L'écran est sur `https://jobscan.local:8443`. Il reste **fermé** tant qu'un mot de passe et un secret de signature ne sont pas configurés : voir [Écran et accès](docs/UI.md).
+L'écran est sur `https://jobscan.local:8443`. Il reste **fermé** tant qu'un mot de passe et un secret de signature ne sont pas configurés : voir [Écran et accès](docs/guides/UI.md).
 
-Installation hors Docker, ports, cron et hooks : [Installation](docs/INSTALLATION.md). Déploiement autonome : [Déploiement](docs/DEPLOY.md).
+Installation hors Docker, ports, cron et hooks : [Installation](docs/guides/INSTALLATION.md). Déploiement autonome : [Déploiement](docs/guides/DEPLOY.md).
 
 ## Configuration minimale
 
@@ -84,7 +84,7 @@ php bin/console app:profile:init       # crée des exemples fictifs à remplacer
 php bin/console app:profile:validate
 ```
 
-Mots-clés, requêtes de recherche, moteurs LLM et scoring : [Configuration](docs/CONFIGURATION.md).
+Mots-clés, requêtes de recherche, moteurs LLM et scoring : [Configuration](docs/guides/CONFIGURATION.md).
 
 ## Commandes principales
 
@@ -104,9 +104,9 @@ make stan       # PHPStan
 make test       # PHPUnit
 ```
 
-## Contribuer
+## Documentation et contribution
 
-Voir [Contribuer](docs/CONTRIBUTING.md), la [Roadmap](docs/ROADMAP.md), le [Journal des modifications](docs/CHANGELOG.md) et le [Dépannage](docs/TROUBLESHOOTING.md).
+[Sommaire de la documentation](docs/README.md). Voir [Contribuer](docs/CONTRIBUTING.md), la [Roadmap](docs/ROADMAP.md), le [Journal des modifications](docs/CHANGELOG.md) et le [Dépannage](docs/guides/TROUBLESHOOTING.md).
 
 ## License
 

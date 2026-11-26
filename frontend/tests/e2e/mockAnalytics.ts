@@ -14,7 +14,7 @@ export interface MockBreakdownRow extends Rates {
   offers: number;
 }
 
-/** Rapport simulé : mêmes champs que `GET /api/v1/analytics` (docs/API.md). */
+/** Rapport simulé : mêmes champs que `GET /api/v1/analytics` (docs/technical/API.md). */
 export interface MockReport {
   min_sample: number;
   funnel: Rates & {

@@ -47,7 +47,7 @@ Pour l'évolution de fond (réponses par source, CV, profil), voir [ANALYTICS.md
 
 ## Planification
 
-Dans la pile Docker autonome (service `cron`, voir [DEPLOY.md](DEPLOY.md)) : contrôle de santé toutes les heures avec alerte, rapport le dimanche à 18 h 30. Hors Docker, un cron équivalent :
+Dans la pile Docker autonome (service `cron`, voir [DEPLOY.md](../guides/DEPLOY.md)) : contrôle de santé toutes les heures avec alerte, rapport le dimanche à 18 h 30. Hors Docker, un cron équivalent :
 
 ```cron
 10 * * * *  cd /chemin/vers/jobscan/app && php bin/console app:health:check --alert

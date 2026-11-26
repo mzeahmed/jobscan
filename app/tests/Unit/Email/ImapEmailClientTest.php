@@ -16,7 +16,7 @@ use DirectoryTree\ImapEngine\Testing\FakeMessage;
 /**
  * Le client est testé avec les doubles fournis par la bibliothèque : aucun serveur IMAP réel.
  * La conversation IMAP réelle (connexion, authentification, SEARCH SINCE, FETCH) reste à valider
- * sur une vraie boîte — voir docs/EMAIL.md.
+ * sur une vraie boîte — voir docs/features/EMAIL.md.
  */
 final class ImapEmailClientTest extends TestCase
 {

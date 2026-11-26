@@ -43,7 +43,7 @@ final class CvListCommand extends Command
         }
 
         if ($candidate === null || $candidate->cvVersions === []) {
-            $io->note('Aucune version de CV déclarée. Ajoutez une section `cvs` à candidate.yaml (voir docs/PROFILE.md).');
+            $io->note('Aucune version de CV déclarée. Ajoutez une section `cvs` à candidate.yaml (voir docs/features/PROFILE.md).');
 
             return Command::SUCCESS;
         }

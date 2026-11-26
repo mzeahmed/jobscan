@@ -28,7 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Cycle complet email → offres → ingestion → suivi, sur une base SQLite de test et un client IMAP simulé.
- * Fixtures reconstruites : voir docs/EMAIL.md.
+ * Fixtures reconstruites : voir docs/features/EMAIL.md.
  */
 final class EmailJobProviderTest extends KernelTestCase
 {

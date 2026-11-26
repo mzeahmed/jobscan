@@ -1,7 +1,7 @@
 import {SymfonyApiError} from '@/api/symfonyClient.ts';
 
 /**
- * Messages par champ d'une réponse `422` (`data.errors`, voir docs/API.md). Vide pour toute autre erreur : seul le
+ * Messages par champ d'une réponse `422` (`data.errors`, voir docs/technical/API.md). Vide pour toute autre erreur : seul le
  * message général s'affiche alors.
  */
 export function fieldErrors(error: unknown): Record<string, string> {

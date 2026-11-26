@@ -4,7 +4,7 @@
 #   docker compose -f docker-compose.prod.yml --profile workers up -d --build    # + planification (cron) et boutons Telegram
 #
 # Ne partage rien avec docker-compose.yml (développement) : volumes, réseau et conteneurs sont distincts.
-# Identifiants : app/.env.local (ignoré par Git), lu à l'exécution — jamais copié dans une image. Voir docs/DEPLOY.md.
+# Identifiants : app/.env.local (ignoré par Git), lu à l'exécution — jamais copié dans une image. Voir docs/guides/DEPLOY.md.
 
 name: jobscan-prod
 
@@ -66,7 +66,7 @@ services:
         depends_on:
             app:
                 condition: service_healthy
-        # Uniquement sur cette machine : exposez-le par votre proxy HTTPS (voir docs/DEPLOY.md), jamais en clair sur Internet.
+        # Uniquement sur cette machine : exposez-le par votre proxy HTTPS (voir docs/guides/DEPLOY.md), jamais en clair sur Internet.
         ports:
             - "127.0.0.1:${JOBSCAN_HTTP_PORT:-8088}:80"
         networks:

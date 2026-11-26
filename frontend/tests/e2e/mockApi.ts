@@ -41,7 +41,7 @@ function failure(code: string, message: string) {
 }
 
 /**
- * Simule l'API Jobscan (contrat de docs/API.md) : racine, connexion, rafraîchissement, déconnexion. Tout autre
+ * Simule l'API Jobscan (contrat de docs/technical/API.md) : racine, connexion, rafraîchissement, déconnexion. Tout autre
  * chemin répond 404 dans l'enveloppe. Les polices Google sont neutralisées : les tests ne dépendent pas d'Internet.
  */
 export async function mockApi(

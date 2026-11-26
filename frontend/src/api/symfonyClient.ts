@@ -19,7 +19,7 @@ export class SymfonyApiError extends Error {
 
 type QueryValue = string | number | boolean | null | undefined;
 
-/** Enveloppe commune de l'API : `{code, success, data:{message, …}}` (voir docs/API.md). */
+/** Enveloppe commune de l'API : `{code, success, data:{message, …}}` (voir docs/technical/API.md). */
 interface ApiEnvelope<T> {
   code: string;
   success: boolean;

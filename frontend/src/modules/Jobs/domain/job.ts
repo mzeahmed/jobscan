@@ -1,4 +1,4 @@
-/** Décision de l'utilisateur sur une offre (`GET /api/v1/jobs`, voir docs/API.md). */
+/** Décision de l'utilisateur sur une offre (`GET /api/v1/jobs`, voir docs/technical/API.md). */
 export type JobStateValue = 'saved' | 'ignored' | 'archived';
 
 export interface JobUserState {

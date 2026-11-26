@@ -68,7 +68,7 @@ final class TelegramPollCommand extends Command implements SignalableCommandInte
         $io = new SymfonyStyle($input, $output);
 
         if (!$this->authorizer->isEnabled()) {
-            $io->error('TELEGRAM_CHAT_ID désigne un groupe ou un canal : les actions sont désactivées tant que TELEGRAM_ALLOWED_USER_IDS ne liste pas les utilisateurs autorisés (voir docs/TELEGRAM.md).');
+            $io->error('TELEGRAM_CHAT_ID désigne un groupe ou un canal : les actions sont désactivées tant que TELEGRAM_ALLOWED_USER_IDS ne liste pas les utilisateurs autorisés (voir docs/features/TELEGRAM.md).');
 
             return Command::FAILURE;
         }
