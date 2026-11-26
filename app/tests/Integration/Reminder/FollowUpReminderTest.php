@@ -13,6 +13,7 @@ use App\Telegram\UpdateAuthorizer;
 use App\Tracking\ApplicationStatus;
 use App\Tracking\ApplicationManager;
 use App\Notification\TelegramNotifier;
+use App\Repository\OutreachRepository;
 use App\Repository\ApplicationRepository;
 use App\Notification\TelegramMessageFormatter;
 use Symfony\Component\Console\Command\Command;
@@ -189,6 +190,7 @@ final class FollowUpReminderTest extends NotificationIntegrationTestCase
             $this->manager,
             $this->entityManager,
             new NullLogger(),
+            $container->get(OutreachRepository::class),
         );
     }
 

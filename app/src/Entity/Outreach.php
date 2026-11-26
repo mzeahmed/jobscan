@@ -38,6 +38,23 @@ class Outreach
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $respondedAt = null;
 
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $followUpAt = null;
+
+    /** Quand le rappel de la date courante a été envoyé (remis à zéro si la date change). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $followUpRemindedAt = null;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $followUpCount = 0;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $lastFollowUpAt = null;
+
+    /** La personne contactée s'est opposée : plus aucune relance. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $followUpBlocked = false;
+
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $cvVersionId = null;
 
@@ -129,9 +146,89 @@ class Outreach
 
         $this->status = $to->value;
         $this->statusChangedAt = $at;
+
+        // Une réponse (ou la fin de la démarche) arrête les relances.
+        if (!$this->awaitsReply()) {
+            $this->planFollowUp(null, $at);
+        }
+
         $this->updatedAt = max($this->updatedAt, $at);
 
         return new OutreachStatusChange($this, $from, $to, $at, $note);
+    }
+
+    /** Envoyée et toujours sans réponse : seule situation où une relance a un sens. */
+    public function awaitsReply(): bool
+    {
+        return in_array($this->getStatus(), [ApplicationStatus::Applied, ApplicationStatus::NoResponse], true);
+    }
+
+    /** `null` annule. Les conditions (mairie, nombre maximal) sont vérifiées par `FollowUpPolicy`. */
+    public function planFollowUp(?\DateTimeImmutable $at, \DateTimeImmutable $now): void
+    {
+        if ($at != $this->followUpAt) {
+            $this->followUpRemindedAt = null;
+        }
+
+        $this->followUpAt = $at;
+        $this->updatedAt = max($this->updatedAt, $now);
+    }
+
+    /** Vous avez relancé : la relance est comptée et consignée dans l'historique. */
+    public function completeFollowUp(\DateTimeImmutable $now): OutreachStatusChange
+    {
+        ++$this->followUpCount;
+        $this->lastFollowUpAt = $now;
+        $this->planFollowUp(null, $now);
+        $this->updatedAt = $now;
+
+        return new OutreachStatusChange($this, $this->getStatus(), $this->getStatus(), $now, sprintf('Relance n°%d envoyée par vous', $this->followUpCount));
+    }
+
+    public function snoozeFollowUp(\DateTimeImmutable $now, int $days): void
+    {
+        $this->planFollowUp($now->modify(sprintf('+%d days', max(1, $days))), $now);
+    }
+
+    public function markReminded(\DateTimeImmutable $at): void
+    {
+        $this->followUpRemindedAt = $at;
+    }
+
+    public function isFollowUpDue(\DateTimeImmutable $now): bool
+    {
+        return $this->followUpAt !== null && $this->followUpAt <= $now && $this->awaitsReply();
+    }
+
+    public function blockFollowUps(\DateTimeImmutable $now): void
+    {
+        $this->followUpBlocked = true;
+        $this->planFollowUp(null, $now);
+    }
+
+    public function getFollowUpAt(): ?\DateTimeImmutable
+    {
+        return $this->followUpAt;
+    }
+
+    public function getFollowUpRemindedAt(): ?\DateTimeImmutable
+    {
+        return $this->followUpRemindedAt;
+    }
+
+    public function getFollowUpCount(): int
+    {
+        return $this->followUpCount;
+    }
+
+    public function getLastFollowUpAt(): ?\DateTimeImmutable
+    {
+        return $this->lastFollowUpAt;
+    }
+
+    public function areFollowUpsBlocked(): bool
+    {
+        return $this->followUpBlocked;
     }
 
     /** La fiche du contact disparaît (effacement) : le lien est retiré, votre courrier reste. */

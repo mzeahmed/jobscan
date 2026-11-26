@@ -17,6 +17,7 @@ use App\Repository\OutreachRepository;
 use App\Prospecting\Outreach\HookWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Api\Shared\InvalidInputException;
+use App\Prospecting\Outreach\FollowUpPolicy;
 use App\Repository\CompanyContactRepository;
 use App\Prospecting\Outreach\OutreachManager;
 use App\Tracking\InvalidApplicationException;
@@ -39,6 +40,7 @@ final class OutreachController extends AbstractProspectingController
         private readonly ProfileRegistry $profiles,
         private readonly EntityManagerInterface $entityManager,
         private readonly Presenter $presenter,
+        private readonly FollowUpPolicy $followUps,
     ) {
     }
 
@@ -257,6 +259,56 @@ final class OutreachController extends AbstractProspectingController
         $this->entityManager->flush();
 
         return $this->one($outreach, sprintf('Statut : %s.', $status->label()));
+    }
+
+    /** `{action: "plan", at: "2026-12-01"}`, `{action: "cancel"}` ou `{action: "done"}` (vous avez relancé). */
+    #[Route(
+        '/prospecting/outreach/{id}/follow-up',
+        name: 'api_prospecting_outreach_follow_up',
+        requirements: ['id' => '\d{1,18}'],
+        methods: ['POST']
+    )]
+    public function followUp(int $id, Request $request): JsonResponse
+    {
+        $this->requireModule();
+        $outreach = $this->outreaches->find($id);
+        if ($outreach === null) {
+            return $this->unknown('Démarche introuvable.');
+        }
+
+        $body = JsonBody::read($request);
+        $action = $body['action'] ?? null;
+        $now = new \DateTimeImmutable();
+
+        try {
+            if ($action === 'cancel') {
+                $outreach->planFollowUp(null, $now);
+                $message = 'Relance annulée.';
+            } elseif ($action === 'plan') {
+                $at = \is_string($body['at'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $body['at']) === 1
+                    ? InputReader::anyDate($body['at'])
+                    : throw new \InvalidArgumentException();
+                $this->followUps->plan($outreach, $at, $now);
+                $message = sprintf('Relance prévue le %s.', $at->format('d/m/Y'));
+            } elseif ($action === 'done') {
+                if ($outreach->getFollowUpAt() === null) {
+                    return $this->error(['message' => 'Aucune relance n\'est prévue.'], JsonResponse::HTTP_CONFLICT);
+                }
+
+                $this->entityManager->persist($outreach->completeFollowUp($now));
+                $message = 'Relance consignée.';
+            } else {
+                return $this->invalidInput(new InvalidInputException(['action' => 'Valeur attendue : plan, cancel, done.']));
+            }
+        } catch (InvalidApplicationException $e) {
+            return $this->error(['message' => $e->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (\InvalidArgumentException) {
+            return $this->invalidInput(new InvalidInputException(['at' => 'Date attendue au format 2026-12-01.']));
+        }
+
+        $this->entityManager->flush();
+
+        return $this->one($outreach, $message);
     }
 
     /** Seul un brouillon s'efface : une démarche envoyée fait partie de l'historique (statut « Retirée » pour l'abandonner). */

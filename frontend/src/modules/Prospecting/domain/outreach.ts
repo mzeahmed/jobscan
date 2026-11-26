@@ -8,6 +8,19 @@ export interface OutreachSummary {
   status: Choice;
   sent_at: string | null;
   updated_at: string;
+  follow_up_at: string | null;
+  follow_up_due: boolean;
+}
+
+export type FollowUpAction = {action: 'plan'; at: string} | {action: 'cancel'} | {action: 'done'};
+
+export interface FollowUpRules {
+  count: number;
+  max: number;
+  blocked_reason: string | null;
+  /** Date suggérée : elle n'est planifiée que si vous la validez. */
+  proposed: string | null;
+  message: {subject: string; body: string} | null;
 }
 
 export interface Outreach extends OutreachSummary {
@@ -22,6 +35,7 @@ export interface Outreach extends OutreachSummary {
   cv: {id: string; label: string} | null;
   notes: string | null;
   allowed_transitions: Choice[];
+  follow_up: FollowUpRules;
   history: {to: Choice; at: string; note: string | null}[];
   options: {channels: Choice[]; cv_versions: {id: string; label: string}[]; contacts: {id: number; label: string}[]};
 }

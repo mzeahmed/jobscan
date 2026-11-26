@@ -105,6 +105,21 @@ export const fr = {
       delete: 'Effacer le brouillon',
       confirmDelete: 'Effacer ce brouillon et son historique ? C’est définitif.'
     },
+    followUp: {
+      title: 'Relance',
+      count: 'Relances envoyées : {{count}} sur {{max}} au plus.',
+      notPlanned: 'Aucune relance prévue. Validez la date proposée pour recevoir un rappel.',
+      planned: 'Relance prévue le {{date}}',
+      due: 'Relance à faire (prévue le {{date}})',
+      date: 'Date de relance',
+      plan: 'Planifier la relance',
+      move: 'Déplacer',
+      done: 'J’ai relancé',
+      cancel: 'Annuler la relance',
+      message: 'Message de relance à copier',
+      copySubject: 'Copier l’objet de la relance',
+      copyBody: 'Copier la relance'
+    },
     contacts: {
       title: 'Contacts',
       none: 'Aucun contact enregistré.',

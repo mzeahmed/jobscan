@@ -13,6 +13,7 @@ use App\Tracking\ApplicationStatus;
 use App\Tracking\ApplicationManager;
 use App\Notification\TelegramNotifier;
 use App\Repository\JobMatchRepository;
+use App\Repository\OutreachRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Repository\ApplicationRepository;
 use App\Tracking\InvalidApplicationException;
@@ -40,6 +41,7 @@ final readonly class UpdateHandler
         private ApplicationManager $manager,
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
+        private OutreachRepository $outreaches,
     ) {
     }
 
@@ -71,6 +73,13 @@ final readonly class UpdateHandler
         $reminder = ReminderKeyboard::parse($data);
         if ($reminder !== null) {
             $this->handleReminder($reminder[0], $reminder[1], $callbackId, $chatId, self::int($message['message_id'] ?? null), $now);
+
+            return;
+        }
+
+        $outreach = OutreachKeyboard::parse($data);
+        if ($outreach !== null) {
+            $this->handleOutreach($outreach[0], $outreach[1], $callbackId, $chatId, self::int($message['message_id'] ?? null), $now);
 
             return;
         }
@@ -111,6 +120,31 @@ final readonly class UpdateHandler
         $this->entityManager->flush();
 
         $this->bot->answerCallback($callbackId, $text);
+        if ($messageId !== null) {
+            $this->bot->editKeyboard($chatId, $messageId, ['inline_keyboard' => []]);
+        }
+    }
+
+    private function handleOutreach(string $action, int $id, string $callbackId, int $chatId, ?int $messageId, \DateTimeImmutable $now): void
+    {
+        $outreach = $this->outreaches->find($id);
+        // Une réponse enregistrée ou une opposition depuis le rappel : le bouton n'a plus d'effet.
+        if ($outreach === null || !$outreach->awaitsReply() || $outreach->areFollowUpsBlocked() || $outreach->getFollowUpAt() === null) {
+            $this->bot->answerCallback($callbackId, 'Plus de relance en cours pour cette démarche.');
+        } else {
+            if ($action === OutreachKeyboard::DONE) {
+                $this->entityManager->persist($outreach->completeFollowUp($now));
+                $text = 'Relance consignée. Planifiez la suivante dans l\'interface web si besoin.';
+            } else {
+                $days = $action === OutreachKeyboard::SHORT ? ReminderKeyboard::SHORT_DAYS : ReminderKeyboard::LONG_DAYS;
+                $outreach->snoozeFollowUp($now, $days);
+                $text = sprintf('Relance reportée de %d jours.', $days);
+            }
+
+            $this->entityManager->flush();
+            $this->bot->answerCallback($callbackId, $text);
+        }
+
         if ($messageId !== null) {
             $this->bot->editKeyboard($chatId, $messageId, ['inline_keyboard' => []]);
         }

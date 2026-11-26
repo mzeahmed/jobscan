@@ -122,6 +122,33 @@ final class ProspectingOutreachApiTest extends WebTestCaseBase
         self::assertSame(200, $this->send('PATCH', '/outreach/' . $id, ['notes' => 'Après coup']));
     }
 
+    public function testAFollowUpIsProposedThenPlannedCompletedOrCancelledByYou(): void
+    {
+        $id = $this->draft($this->contact);
+        self::assertSame(422, $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'plan', 'at' => '2999-01-01']), 'Pas avant l\'envoi déclaré.');
+        $this->send('POST', '/outreach/' . $id . '/status', ['status' => 'applied']);
+        $sent = $this->json()['data']['outreach'];
+
+        self::assertSame([null, 0, 2, null], [$sent['follow_up_at'], $sent['follow_up']['count'], $sent['follow_up']['max'], $sent['follow_up']['blocked_reason']]);
+        self::assertSame(new \DateTimeImmutable('+5 days')->format('Y-m-d'), $sent['follow_up']['proposed']);
+        self::assertSame('Relance — Développeur', $sent['follow_up']['message']['subject']);
+        self::assertStringContainsString('Bonjour Camille', $sent['follow_up']['message']['body']);
+
+        self::assertSame(422, $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'plan', 'at' => 'demain']));
+        self::assertSame(422, $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'plan', 'at' => '2000-01-01']));
+        self::assertSame(422, $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'envoyer']));
+        self::assertSame(409, $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'done']));
+
+        self::assertSame(200, $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'plan', 'at' => '2999-01-01']));
+        self::assertSame('2999-01-01', $this->json()['data']['outreach']['follow_up_at']);
+        self::assertSame(200, $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'cancel']));
+        self::assertNull($this->json()['data']['outreach']['follow_up_at']);
+        $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'plan', 'at' => '2999-01-01']);
+        self::assertSame(200, $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'done']));
+        self::assertSame(1, $this->json()['data']['outreach']['follow_up']['count']);
+        self::assertSame(401, $this->send('POST', '/outreach/' . $id . '/follow-up', ['action' => 'done'], authenticated: false));
+    }
+
     public function testADraftCanBeDeletedWithItsHistory(): void
     {
         $id = $this->draft();

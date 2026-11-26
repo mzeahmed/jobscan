@@ -67,6 +67,8 @@ final readonly class ProspectingSettingsLoader
             (int) $config['follow_up']['first_delay_days'],
             (int) $config['follow_up']['second_delay_days'],
             (int) $config['follow_up']['max'],
+            (string) $config['templates']['follow_up_subject'],
+            (string) $config['templates']['follow_up_body'],
         );
     }
 }

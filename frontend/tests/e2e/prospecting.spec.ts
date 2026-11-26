@@ -262,3 +262,61 @@ test.describe('démarches', () => {
     expect(api.prospecting.outreach).toHaveLength(0);
   });
 });
+
+test.describe('relances', () => {
+  const openSent = (page: Page, followUpAt: string | null = null) =>
+    open(page, '/outreach/1', {
+      companies: [makeCompany(1, {name: 'Alpha'})],
+      outreach: [
+        {
+          id: 1,
+          companyId: 1,
+          role: 'Développeur',
+          contactId: null,
+          subject: 'Objet',
+          body: 'Message',
+          status: 'applied',
+          followUpAt
+        }
+      ]
+    });
+
+  test('la date est proposée, et rien n’est planifié sans validation', async ({page}) => {
+    const api = await openSent(page);
+    const card = page.getByRole('region', {name: 'Relance'});
+
+    await expect(card.getByText(/Aucune relance prévue/)).toBeVisible();
+    await expect(card.getByLabel('Date de relance')).toHaveValue('2026-11-25');
+    expect(api.prospecting.outreachWrites).toHaveLength(0);
+
+    await card.getByLabel('Date de relance').fill('2026-11-28');
+    await card.getByRole('button', {name: 'Planifier la relance'}).click();
+
+    await expect(card.getByText('Relance prévue le 28/11/2026')).toBeVisible();
+    expect(api.prospecting.outreachWrites[0]).toEqual({action: 'plan', at: '2026-11-28'});
+  });
+
+  test('une relance due se copie puis se consigne', async ({page, context}) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const api = await openSent(page, '2026-11-10');
+    const card = page.getByRole('region', {name: 'Relance'});
+
+    await expect(card.getByText('Relance à faire (prévue le 10/11/2026)')).toBeVisible();
+    await card.getByRole('button', {name: 'Copier la relance'}).click();
+    expect(await page.evaluate('navigator.clipboard.readText()')).toBe('Je reviens vers vous.');
+
+    await card.getByRole('button', {name: 'J’ai relancé'}).click();
+
+    await expect(card.getByText('Relances envoyées : 1 sur 2 au plus.')).toBeVisible();
+    expect(api.prospecting.outreachWrites.at(-1)).toEqual({action: 'done'});
+  });
+
+  test('la liste signale la relance due, et une réponse enregistrée y met fin', async ({page}) => {
+    await openSent(page, '2026-11-10');
+    await page.getByLabel('Nouveau statut').selectOption('interview');
+    await page.getByRole('button', {name: 'Consigner'}).click();
+
+    await expect(page.getByRole('region', {name: 'Relance'}).getByText(/Une réponse est enregistrée/)).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Planifier la relance'})).toHaveCount(0);
+  });
+});

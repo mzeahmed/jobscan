@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Tracking\InputReader;
+use App\Reminder\ReminderResult;
 use App\Reminder\FollowUpReminder;
+use App\Reminder\OutreachReminder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputOption;
@@ -22,6 +24,7 @@ final class SendRemindersCommand extends Command
 {
     public function __construct(
         private readonly FollowUpReminder $reminder,
+        private readonly OutreachReminder $outreach,
         private readonly EntityManagerInterface $entityManager,
     ) {
         parent::__construct();
@@ -47,7 +50,11 @@ final class SendRemindersCommand extends Command
         }
 
         $dryRun = (bool) $input->getOption('dry-run');
-        $result = $this->reminder->send(new \DateTimeImmutable(), $dryRun, $limit);
+        $now = new \DateTimeImmutable();
+        // Candidatures aux offres, puis candidatures spontanées : chacune avec la même limite.
+        $applications = $this->reminder->send($now, $dryRun, $limit);
+        $spontaneous = $this->outreach->send($now, $dryRun, $limit);
+        $result = new ReminderResult($applications->due + $spontaneous->due, $applications->sent + $spontaneous->sent, [...$applications->previews, ...$spontaneous->previews]);
         $this->entityManager->flush();
 
         if ($result->due === 0) {

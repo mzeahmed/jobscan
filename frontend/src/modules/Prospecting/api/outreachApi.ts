@@ -1,5 +1,10 @@
 import {symfonyClient} from '@/api/symfonyClient.ts';
-import type {OutreachPatch, OutreachResult, OutreachSummary} from '@/modules/Prospecting/domain/outreach.ts';
+import type {
+  FollowUpAction,
+  OutreachPatch,
+  OutreachResult,
+  OutreachSummary
+} from '@/modules/Prospecting/domain/outreach.ts';
 
 const post = (body: unknown) => ({method: 'POST', body: JSON.stringify(body)});
 
@@ -37,6 +42,10 @@ export function changeOutreachStatus(
   change: {status: string; at?: string; note?: string}
 ): Promise<OutreachResult> {
   return symfonyClient.fetch(`/prospecting/outreach/${id}/status`, token, post(change));
+}
+
+export function followUp(token: string | null, id: number, action: FollowUpAction): Promise<OutreachResult> {
+  return symfonyClient.fetch(`/prospecting/outreach/${id}/follow-up`, token, post(action));
 }
 
 export function deleteOutreach(token: string | null, id: number): Promise<{message: string}> {

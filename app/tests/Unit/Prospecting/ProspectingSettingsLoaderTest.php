@@ -49,6 +49,8 @@ final class ProspectingSettingsLoaderTest extends TestCase
         self::assertSame(20.0, $settings->radiusKm);
         self::assertSame([], $settings->nafCodes);
         self::assertSame([5, 7, 2], [$settings->firstFollowUpDays, $settings->secondFollowUpDays, $settings->maxFollowUps]);
+        // Un fichier écrit avant les relances reste valable.
+        self::assertSame('Relance — {poste}', $settings->followUpSubjectTemplate);
     }
 
     public function testTheVersionedExampleIsValid(): void

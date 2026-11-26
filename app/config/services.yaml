@@ -196,6 +196,10 @@ services:
             $client: '@llm.client'
             $knownStack: '%app.profile.known_stack%'
 
+    App\Reminder\OutreachReminder:
+        arguments:
+            $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
+
     App\Command\ProspectingWorkCommand:
         arguments:
             $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'

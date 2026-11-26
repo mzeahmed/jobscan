@@ -17,6 +17,7 @@ use App\Tracking\ApplicationChannel;
 use App\Profile\InvalidProfileException;
 use App\Prospecting\Contact\ContactData;
 use App\Prospecting\Sirene\SireneReference;
+use App\Prospecting\Outreach\FollowUpPolicy;
 use App\Repository\CompanyContactRepository;
 use App\Prospecting\Contact\EmailQualityAssessor;
 use App\Repository\OutreachStatusChangeRepository;
@@ -29,6 +30,7 @@ final readonly class Presenter
         private EmailQualityAssessor $assessor,
         private OutreachStatusChangeRepository $history,
         private ProfileRegistry $profiles,
+        private FollowUpPolicy $followUps,
     ) {
     }
 
@@ -70,6 +72,8 @@ final readonly class Presenter
             'status' => ['value' => $outreach->getStatus()->value, 'label' => $outreach->getStatus()->label()],
             'sent_at' => $outreach->getSentAt()?->format(DATE_ATOM),
             'updated_at' => $outreach->getUpdatedAt()->format(DATE_ATOM),
+            'follow_up_at' => $outreach->getFollowUpAt()?->format('Y-m-d'),
+            'follow_up_due' => $outreach->isFollowUpDue(new \DateTimeImmutable()),
         ];
     }
 
@@ -94,6 +98,13 @@ final readonly class Presenter
             'cv' => $outreach->getCvVersionId() === null ? null : ['id' => $outreach->getCvVersionId(), 'label' => $outreach->getCvVersionLabel()],
             'notes' => $outreach->getNotes(),
             'allowed_transitions' => array_map($status, $outreach->getStatus()->allowedTransitions()),
+            'follow_up' => [
+                'count' => $outreach->getFollowUpCount(),
+                'max' => $this->followUps->max(),
+                'blocked_reason' => $this->followUps->blockedReason($outreach),
+                'proposed' => $this->followUps->proposedDate($outreach, new \DateTimeImmutable())?->format('Y-m-d'),
+                'message' => $this->followUps->blockedReason($outreach) === null ? $this->followUps->message($outreach) : null,
+            ],
             'history' => array_map(static fn (OutreachStatusChange $c): array => [
                 'to' => $status($c->getToStatus()),
                 'at' => $c->getChangedAt()->format(DATE_ATOM),

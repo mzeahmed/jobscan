@@ -211,6 +211,7 @@ final readonly class ContactPrivacy
      */
     private function record(array $fingerprints, array $contacts): int
     {
+        $opposed = $fingerprints !== [];
         $fingerprints = array_values(array_unique($fingerprints));
         foreach (array_diff($fingerprints, $this->oppositions->opposedAmong($fingerprints)) as $fingerprint) {
             $this->entityManager->persist(new ContactOpposition($fingerprint, new \DateTimeImmutable()));
@@ -222,6 +223,8 @@ final readonly class ContactPrivacy
                 if ($outreach->isDraft()) {
                     $this->removeOutreach($outreach);
                 } else {
+                    // Plus de destinataire : la relance prévue tombe ; après une opposition, aucune ne pourra être planifiée.
+                    $opposed ? $outreach->blockFollowUps(new \DateTimeImmutable()) : $outreach->planFollowUp(null, new \DateTimeImmutable());
                     $outreach->forgetContact();
                 }
             }

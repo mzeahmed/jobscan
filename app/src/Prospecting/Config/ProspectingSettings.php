@@ -23,6 +23,8 @@ final readonly class ProspectingSettings
         public int $firstFollowUpDays,
         public int $secondFollowUpDays,
         public int $maxFollowUps,
+        public string $followUpSubjectTemplate,
+        public string $followUpBodyTemplate,
     ) {
     }
 }

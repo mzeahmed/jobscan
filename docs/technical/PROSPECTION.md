@@ -1,6 +1,6 @@
 # Plan : module Prospection (candidature spontanée)
 
-> **Statut : lots 0 à 3 livrés** (socle, entreprises, contacts, démarches ; voir [Utiliser le module](#utiliser-le-module)) ; lots 4 et 5 non développés. Le scan a été essayé sur la vraie API Sirene ; la recherche des dirigeants et l'accroche par LLM **pas encore sur de vrais services**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
+> **Statut : lots 0 à 4 livrés** (socle, entreprises, contacts, démarches, relances ; voir [Utiliser le module](#utiliser-le-module)) ; lot 5 non développé. Le scan a été essayé sur la vraie API Sirene ; la recherche des dirigeants, l'accroche par LLM et les rappels de prospection **pas encore sur de vrais services**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
 
 ## 1. Objectif
 
@@ -147,7 +147,7 @@ Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-c
 
 **Fini quand :** un brouillon rend toutes ses variables, aucune requête n'envoie de message, et l'historique reflète ce que vous avez déclaré.
 
-### Lot 4 — Suivi et relances
+### Lot 4 — Suivi et relances ✅
 
 - En déclarant l'envoi, une date de relance est **proposée** (J+5), modifiable ou supprimable ; rien n'est planifié sans votre validation. Aucune relance proposée pour une mairie, deux au plus.
 - Rappels Telegram par le mécanisme existant, brouillon de relance à copier.
@@ -216,6 +216,15 @@ Sur la fiche d'une entreprise, **Nouvelle démarche** : poste visé, destinatair
 - Le message d'une démarche déclarée envoyée n'est plus modifiable ; un brouillon peut être effacé, une démarche envoyée se marque « Retirée ».
 - **Accroche par LLM** (facultative) : le moteur reçoit le nom, la commune et l'activité de l'entreprise, le poste, vos compétences et votre titre — ni le contact, ni vos notes, ni vos coordonnées. Un moteur distant exige `ASSISTANT_ALLOW_REMOTE_LLM=true`. La réponse est contrôlée (chiffres, compétences, liens) ; relisez-la.
 - **Droits des personnes** : effacer un contact supprime les brouillons qui lui étaient destinés. Une démarche envoyée reste dans votre historique, sans lien vers la fiche — **son texte peut encore citer son prénom**. La purge épargne les contacts à qui vous avez écrit ; `export` joint les démarches qui leur sont adressées.
+
+### Relances
+
+Une fois la démarche déclarée envoyée, la carte **Relance** propose une date (J+5, puis 7 jours après votre première relance ; délais dans `prospecting.yaml`). **Rien n'est planifié tant que vous ne validez pas.** Le message de relance est à copier ; ses modèles sont `follow_up_subject` et `follow_up_body` (facultatifs). Vous déclarez ensuite **J'ai relancé**, déplacez la date ou l'annulez.
+
+- Jamais de relance pour une mairie, deux au plus, aucune après une réponse enregistrée.
+- Effacer le contact annule la relance prévue ; une **opposition** l'interdit définitivement pour cette démarche.
+- Le rappel Telegram part **une fois par date**, avec le poste et l'entreprise seulement, et trois boutons (relancé, +3 j, +7 j). Pour un entrepreneur individuel, le nom de l'entreprise est celui de la personne.
+- Les rappels sont envoyés par `app:reminders:send` : chaque heure en production (service `cron`). En développement, lancez la commande vous-même ; les boutons exigent `app:telegram:poll`.
 
 ## 6. Ce que « sans envoi » change pour les réponses
 

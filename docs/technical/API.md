@@ -65,6 +65,7 @@ Toute réponse JSON de `/api/v1/*` est dans la même enveloppe :
 | `POST /api/v1/prospecting/companies/{id}/hook` | `{role}` : accroche proposée par le LLM, `{hook, message}` ; `hook` vaut `null` si le moteur n'est pas autorisé ou si sa réponse est refusée. Rien n'est enregistré. |
 | `GET`, `PATCH`, `DELETE /api/v1/prospecting/outreach/{id}` | Démarche, historique et choix possibles. `role`, `contact_id`, `subject`, `body`, `hook`, `regenerate` : brouillon seulement (`409` sinon). `channel`, `cv`, `notes` : à tout moment. Seul un brouillon s'efface. |
 | `POST /api/v1/prospecting/outreach/{id}/status` | `{status, at?, note?}` : mêmes statuts et transitions que les candidatures. **Aucune route n'envoie de message.** |
+| `POST /api/v1/prospecting/outreach/{id}/follow-up` | `{"action":"plan","at":"AAAA-MM-JJ"}`, `cancel` ou `done` (vous avez relancé). La démarche renvoie `follow_up` : compteur, maximum, motif de blocage, date **proposée** et message à copier. |
 | `POST /api/v1/prospecting/runs` | `{"type":"scan"}` : met un scan en attente (`202`). `409` si un scan est déjà en attente ou en cours. |
 | `GET /api/v1/prospecting/runs[/{id}]` | Les cinq dernières tâches, ou une seule : état, progression, résultat, erreur lisible. |
 | `GET /health/ready` | Sonde de **disponibilité** : la base répond (`200`), sinon `503`. Publique, sans enveloppe, un booléen par dépendance, jamais le détail d'une panne. |

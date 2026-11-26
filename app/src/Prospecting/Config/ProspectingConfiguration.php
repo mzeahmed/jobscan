@@ -13,6 +13,9 @@ final class ProspectingConfiguration implements ConfigurationInterface
     /** Variables acceptées dans l'objet et le corps. */
     public const array VARIABLES = ['salutation', 'denomination', 'poste', 'accroche', 'mon_nom'];
 
+    public const string FOLLOW_UP_SUBJECT = 'Relance — {poste}';
+    public const string FOLLOW_UP_BODY = "{salutation},\n\nJe me permets de revenir vers vous au sujet de ma candidature au poste de {poste} au sein de {denomination}.\n\nCordialement,\n{mon_nom}";
+
     public function getConfigTreeBuilder(): TreeBuilder
     {
         $tree = new TreeBuilder('prospecting');
@@ -40,8 +43,11 @@ final class ProspectingConfiguration implements ConfigurationInterface
         $search->booleanNode('include_associations')->defaultTrue()->end();
 
         $templates = $children->arrayNode('templates')->isRequired()->children();
-        foreach (['subject', 'body'] as $name) {
-            $templates->scalarNode($name)->isRequired()->cannotBeEmpty()
+        $defaults = ['follow_up_subject' => self::FOLLOW_UP_SUBJECT, 'follow_up_body' => self::FOLLOW_UP_BODY];
+        foreach (['subject', 'body', 'follow_up_subject', 'follow_up_body'] as $name) {
+            $node = $templates->scalarNode($name);
+            isset($defaults[$name]) ? $node->defaultValue($defaults[$name]) : $node->isRequired();
+            $node->cannotBeEmpty()
                 ->validate()->ifTrue(static fn (mixed $v): bool => !is_string($v) || self::unknownVariables($v) !== [])
                     ->thenInvalid('Variable inconnue. Acceptées : {' . implode('}, {', self::VARIABLES) . '}.')->end()
             ->end();

@@ -73,6 +73,7 @@ final class InteractiveTelegramTest extends NotificationIntegrationTestCase
             $container->get(ApplicationManager::class),
             $this->entityManager,
             new NullLogger(),
+            self::getContainer()->get(\App\Repository\OutreachRepository::class),
         );
     }
 

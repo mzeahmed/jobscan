@@ -44,6 +44,10 @@ Avec `app:telegram:poll` en marche (voir [TELEGRAM.md](TELEGRAM.md)) :
 | ✅ Relancé | Consigne le contact (maintenant) et solde la relance. Planifiez la suivante si besoin. |
 | ⏰ +3 j / ⏰ +7 j | Reporte la relance de 3 ou 7 jours à partir de maintenant ; un nouveau rappel partira à cette date. |
 
+## Prospection
+
+`app:reminders:send` envoie aussi les relances planifiées des candidatures spontanées : voir [PROSPECTION](../technical/PROSPECTION.md#relances).
+
 ## Visibilité
 
 Dans l'interface web, la liste des candidatures affiche le nombre de relances à faire et marque ⏰ celles dont la date est atteinte ; `app:applications:list` fait de même. Une relance due reste signalée tant qu'elle n'est pas faite, même après le rappel.

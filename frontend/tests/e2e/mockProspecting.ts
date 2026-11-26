@@ -29,6 +29,8 @@ export interface MockOutreach {
   subject: string;
   body: string;
   status: 'draft' | 'applied' | 'interview';
+  followUpAt?: string | null;
+  followUps?: number;
 }
 
 export interface MockRun {
@@ -100,6 +102,15 @@ function presentOutreach(mock: ProspectingMock, item: MockOutreach) {
     status: {value: item.status, label: LABELS[item.status]},
     sent_at: item.status === 'draft' ? null : '2026-11-20T10:00:00+00:00',
     updated_at: `${item.status}-${item.subject}`,
+    follow_up_at: item.followUpAt ?? null,
+    follow_up_due: (item.followUpAt ?? '9999') <= '2026-11-20',
+    follow_up: {
+      count: item.followUps ?? 0,
+      max: 2,
+      blocked_reason: item.status === 'applied' ? null : 'Une réponse est enregistrée, ou la démarche est terminée.',
+      proposed: item.status === 'applied' ? '2026-11-25' : null,
+      message: item.status === 'applied' ? {subject: 'Relance — Développeur', body: 'Je reviens vers vous.'} : null
+    },
     contact_id: item.contactId,
     email: contact?.email ?? null,
     email_quality: quality,
@@ -239,7 +250,7 @@ export async function handleProspecting(
     return json(201, success({outreach: presentOutreach(mock, item), message: 'Brouillon créé.'}));
   }
 
-  const outreachRoute = /^\/prospecting\/outreach\/(\d+)(\/status)?$/.exec(path);
+  const outreachRoute = /^\/prospecting\/outreach\/(\d+)(\/status|\/follow-up)?$/.exec(path);
 
   if (outreachRoute) {
     const item = mock.outreach.find((candidate) => candidate.id === Number(outreachRoute[1]));
@@ -252,6 +263,15 @@ export async function handleProspecting(
       mock.outreach = mock.outreach.filter((candidate) => candidate !== item);
 
       return json(200, success({message: 'Brouillon effacé.'}));
+    }
+
+    if (outreachRoute[2] === '/follow-up') {
+      const input = route.request().postDataJSON() as {action: string; at?: string};
+      mock.outreachWrites.push(input);
+      item.followUpAt = input.action === 'plan' ? input.at : null;
+      item.followUps = (item.followUps ?? 0) + (input.action === 'done' ? 1 : 0);
+
+      return json(200, success({outreach: presentOutreach(mock, item), message: 'Relance enregistrée.'}));
     }
 
     if (method !== 'GET') {

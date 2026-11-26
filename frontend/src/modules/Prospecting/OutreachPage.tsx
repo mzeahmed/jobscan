@@ -12,6 +12,7 @@ import {TextField} from '@/design-system/components/TextField.tsx';
 import {formatDateTime, todayInput} from '@/i18n/format.ts';
 import {NotFoundPage} from '@/layout/pages/NotFoundPage.tsx';
 import {changeOutreachStatus, deleteOutreach, updateOutreach} from '@/modules/Prospecting/api/outreachApi.ts';
+import {FollowUpCard} from '@/modules/Prospecting/components/FollowUpCard.tsx';
 import {MessageForm} from '@/modules/Prospecting/components/MessageForm.tsx';
 import type {Outreach, OutreachPatch} from '@/modules/Prospecting/domain/outreach.ts';
 import {useOutreach, useOutreachAction} from '@/modules/Prospecting/hooks/useOutreach.ts';
@@ -65,6 +66,12 @@ function Loaded({id}: {id: number}) {
             </Card>
           </div>
           <div className="js-stack">
+            {!outreach.editable && (
+              <FollowUpCard
+                key={`${outreach.follow_up_at}-${outreach.follow_up.count}-${outreach.status.value}`}
+                outreach={outreach}
+              />
+            )}
             {!outreach.editable && (
               <Card title={t('prospecting.outreach.next')}>
                 <StatusForm key={outreach.status.value} outreach={outreach} />
