@@ -10,6 +10,7 @@ use App\Prospecting\CompanyNature;
 use App\Prospecting\CompanyStatus;
 use App\Repository\CompanyRepository;
 use App\Prospecting\Sirene\MappedEstablishment;
+use App\Prospecting\Qualification\Qualification;
 
 /**
  * Établissement à prospecter, identifié par son SIRET. Les données légales viennent de Sirene ; statut, site et notes
@@ -38,6 +39,16 @@ class Company
 
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $qualificationScore = null;
+
+    /** @var array{signals: list<array{label: string, weight: int, evidence: string}>, unknown: list<string>, pages: int}|null */
+    #[ORM\Column(nullable: true)]
+    private ?array $qualificationDetails = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $qualifiedAt = null;
 
     public function __construct(
         #[ORM\Column(length: 14)]
@@ -75,10 +86,38 @@ class Company
         return new self($e->siret, $e->siren ?? substr($e->siret, 0, 9), $e->name, $e->nature, $now, $e->address, $e->postalCode, $e->commune, $e->employeeRange, $e->nafCode, $e->legalCategory, $e->headquarters, $e->foundedAt);
     }
 
+    public function qualify(Qualification $result, \DateTimeImmutable $now): void
+    {
+        $this->qualificationScore = $result->score;
+        $this->qualificationDetails = ['signals' => $result->signals, 'unknown' => $result->unknown, 'pages' => $result->pages];
+        $this->qualifiedAt = $now;
+    }
+
+    public function getQualificationScore(): ?int
+    {
+        return $this->qualificationScore;
+    }
+
+    /** @return array{signals: list<array{label: string, weight: int, evidence: string}>, unknown: list<string>, pages: int}|null */
+    public function getQualificationDetails(): ?array
+    {
+        return $this->qualificationDetails;
+    }
+
+    public function getQualifiedAt(): ?\DateTimeImmutable
+    {
+        return $this->qualifiedAt;
+    }
+
     /** Ce que vous saisissez vous-même. */
     public function annotate(CompanyStatus $status, ?string $website, ?string $notes, \DateTimeImmutable $now): void
     {
         $this->status = $status;
+        // Un autre site : l'ancien score ne le concerne plus.
+        if ($website !== $this->website) {
+            $this->qualificationScore = $this->qualificationDetails = $this->qualifiedAt = null;
+        }
+
         $this->website = $website;
         $this->notes = $notes;
         $this->updatedAt = $now;

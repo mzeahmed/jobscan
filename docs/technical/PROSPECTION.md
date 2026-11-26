@@ -1,6 +1,6 @@
 # Plan : module Prospection (candidature spontanée)
 
-> **Statut : lots 0 à 4 livrés** (socle, entreprises, contacts, démarches, relances ; voir [Utiliser le module](#utiliser-le-module)) ; lot 5 non développé. Le scan a été essayé sur la vraie API Sirene ; la recherche des dirigeants, l'accroche par LLM et les rappels de prospection **pas encore sur de vrais services**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
+> **Statut : lots 0 à 4 livrés, lot 5 livré en partie** (voir [Utiliser le module](#utiliser-le-module)) ; restent la carte et les trajets. Le scan a été essayé sur la vraie API Sirene ; le reste (dirigeants, recherche au registre, lecture de sites, accroche par LLM, rappels) **pas encore sur de vrais services**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
 
 ## 1. Objectif
 
@@ -155,7 +155,7 @@ Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-c
 
 **Fini quand :** une relance due est rappelée une seule fois et s'arrête dès qu'une réponse est enregistrée.
 
-### Lot 5 — Confort
+### Lot 5 — Confort (partiel : carte et trajets à décider, French Tech écarté pour l'instant)
 
 - Analytics communs (la candidature spontanée devient une source), contrôle de santé.
 - Score de qualification d'après le site officiel (`CompanyWebsiteInspector`, `CompanyQualificationScorer`), nettoyage « hors périmètre » sans suppression.
@@ -182,7 +182,7 @@ L'écran **Entreprises** apparaît dans le menu. Son bouton met un scan en atten
 - L'effectif est celui de l'**entreprise** entière (tranche INSEE), pas de l'établissement ; il est souvent non renseigné.
 - Les établissements fermés ou non diffusibles sont écartés. Une information absente de Sirene reste « Inconnu ».
 - Un **entrepreneur individuel** a pour nom celui de la personne : c'est une donnée personnelle. `forget-company` l'efface (voir ci-dessous).
-- La saisie manuelle d'une entreprise n'est pas encore proposée.
+- Une entreprise que le scan n'a pas trouvée s'ajoute par **Ajouter une entreprise** (recherche au registre, vous choisissez).
 
 ### Contacts et droits des personnes
 
@@ -225,6 +225,21 @@ Une fois la démarche déclarée envoyée, la carte **Relance** propose une date
 - Effacer le contact annule la relance prévue ; une **opposition** l'interdit définitivement pour cette démarche.
 - Le rappel Telegram part **une fois par date**, avec le poste et l'entreprise seulement, et trois boutons (relancé, +3 j, +7 j). Pour un entrepreneur individuel, le nom de l'entreprise est celui de la personne.
 - Les rappels sont envoyés par `app:reminders:send` : chaque heure en production (service `cron`). En développement, lancez la commande vous-même ; les boutons exigent `app:telegram:poll`.
+
+### Confort
+
+- **Depuis une offre**, *Chercher l'entreprise* préremplit la recherche au registre avec le nom lu dans l'annonce. Le rapprochement par nom est ambigu : rien n'est ajouté sans votre choix.
+- **Score d'après le site** (0 à 10) : sur la fiche, après avoir enregistré le site officiel, *Analyser le site* lit au plus 4 pages (accueil et pages carrière du même hôte). Chaque point est justifié par un extrait ; vos compétences de `candidate.yaml` (à défaut `known_stack`) comptent comme technologies. Les indices faibles seuls ne dépassent pas 7. Un site illisible ne donne **aucun** score, et changer le site efface l'ancien.
+- La lecture est bornée : `http(s)` sur les ports 80 et 443, adresses privées et locales refusées (redirections comprises), 1 Mo par page, 20 secondes environ, domaines exclus de la collecte respectés. `robots.txt` n'est pas consulté : c'est une visite ponctuelle que vous déclenchez.
+- **Nettoyage**, sans suppression :
+
+  ```bash
+  php bin/console app:prospecting:clean --dry-run   # combien seraient marqués
+  php bin/console app:prospecting:clean             # marque « hors périmètre »
+  ```
+
+  Ne concerne que les entreprises de 0 à 2 salariés et les associations sans salarié, restées « À étudier » et sans note, site, contact ni démarche. Un effectif inconnu n'écarte jamais ; une mairie n'est jamais concernée.
+- Les candidatures spontanées envoyées entrent dans **Analytics** (source « candidature spontanée ») ; le contrôle de santé signale les tâches et rappels en souffrance.
 
 ## 6. Ce que « sans envoi » change pour les réponses
 

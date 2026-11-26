@@ -11,6 +11,7 @@ import {TextField} from '@/design-system/components/TextField.tsx';
 import {NotFoundPage} from '@/layout/pages/NotFoundPage.tsx';
 import {ContactsCard} from '@/modules/Prospecting/components/ContactsCard.tsx';
 import {OutreachCard} from '@/modules/Prospecting/components/OutreachCard.tsx';
+import {QualificationCard} from '@/modules/Prospecting/components/QualificationCard.tsx';
 import type {CompanyDetail} from '@/modules/Prospecting/domain/company.ts';
 import {useCompany, useUpdateCompany} from '@/modules/Prospecting/hooks/useProspecting.ts';
 
@@ -45,6 +46,7 @@ function Company({id}: {id: number}) {
             <Card title={t('prospecting.detail.yours')}>
               <CompanyForm company={company} />
             </Card>
+            <QualificationCard company={company} />
             <ContactsCard companyId={company.id} contacts={company.contacts} />
             <OutreachCard company={company} />
           </div>

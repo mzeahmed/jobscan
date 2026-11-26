@@ -64,3 +64,12 @@
 a.js-btn {
   text-decoration: none;
 }
+
+/* Un tableau large défile dans son cadre : il n'élargit pas la page, et le nom reste lisible. */
+.js-stack > * {
+  min-width: 0;
+}
+
+.js-table-text th {
+  min-width: 160px;
+}

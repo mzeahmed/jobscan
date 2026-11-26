@@ -11,6 +11,7 @@ import {SelectField} from '@/design-system/components/SelectField.tsx';
 import {Skeleton} from '@/design-system/components/Skeleton.tsx';
 import {TextField} from '@/design-system/components/TextField.tsx';
 import {OutreachList} from '@/modules/Prospecting/components/OutreachList.tsx';
+import {RegistryCard} from '@/modules/Prospecting/components/RegistryCard.tsx';
 import {ScanPanel} from '@/modules/Prospecting/components/ScanPanel.tsx';
 import {
   type CompanyFilters,
@@ -79,6 +80,7 @@ export function CompaniesPage() {
         )}
 
         {status.data && <ScanPanel status={status.data} />}
+        <RegistryCard key={searchParams.get('find') ?? ''} initial={(searchParams.get('find') ?? '').slice(0, 100)} />
 
         <form
           key={JSON.stringify(filters)}
@@ -130,7 +132,8 @@ export function CompaniesPage() {
             defaultValue={filters.sort}
             options={[
               {value: 'name', label: t('prospecting.filters.sortName')},
-              {value: 'recent', label: t('prospecting.filters.sortRecent')}
+              {value: 'recent', label: t('prospecting.filters.sortRecent')},
+              {value: 'score', label: t('prospecting.filters.sortScore')}
             ]}
           />
           <div className="js-filters-actions">
@@ -171,6 +174,7 @@ export function CompaniesPage() {
                     <th scope="col">{t('prospecting.filters.commune')}</th>
                     <th scope="col">{t('prospecting.table.activity')}</th>
                     <th scope="col">{t('prospecting.table.employees')}</th>
+                    <th scope="col">{t('prospecting.table.score')}</th>
                     <th scope="col">{t('prospecting.filters.status')}</th>
                   </tr>
                 </thead>
@@ -183,6 +187,7 @@ export function CompaniesPage() {
                       <td>{company.commune ?? t('prospecting.unknown')}</td>
                       <td>{company.naf_label ?? company.naf_code ?? t('prospecting.unknown')}</td>
                       <td>{company.employee_range ?? t('prospecting.unknown')}</td>
+                      <td>{company.score === null ? t('prospecting.table.unscored') : `${company.score}/10`}</td>
                       <td>{company.status.label}</td>
                     </tr>
                   ))}

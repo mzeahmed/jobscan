@@ -8,6 +8,7 @@ import {formatDateTime, isSameDay} from '@/i18n/format.ts';
 import {ScoreRing} from '@/modules/Jobs/components/ScoreRing.tsx';
 import {scoreLevel} from '@/modules/Jobs/domain/scoreLevel.ts';
 import type {JobStateValue, JobSummary} from '@/modules/Jobs/domain/job.ts';
+import {useProspectingStatus} from '@/modules/Prospecting/hooks/useProspecting.ts';
 
 const DECISIONS: readonly JobStateValue[] = ['saved', 'ignored', 'archived'];
 
@@ -27,6 +28,7 @@ interface JobCardProps {
  */
 export function JobCard({job, busy, tracking, onTrack, onDecide}: JobCardProps) {
   const {t} = useTranslation();
+  const prospecting = useProspectingStatus().data?.enabled === true;
   const title = job.title?.trim() || t('jobs.card.untitled');
   const level = job.score === null ? 'unknown' : scoreLevel(job.score);
   const contract = job.contract_type !== 'unknown' ? t(`jobs.contract.${job.contract_type}`, {defaultValue: ''}) : '';
@@ -89,6 +91,11 @@ export function JobCard({job, busy, tracking, onTrack, onDecide}: JobCardProps) 
                 {t(`jobs.card.${state}`)}
               </Button>
             ))}
+            {prospecting && job.company && (
+              <Link className="js-btn js-btn-ghost js-btn-sm" to={`/companies?find=${encodeURIComponent(job.company)}`}>
+                {t('jobs.card.findCompany')}
+              </Link>
+            )}
             {job.user_state && (
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => onDecide(job.id, null)}>
                 {t('jobs.card.clear')}

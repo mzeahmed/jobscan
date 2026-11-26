@@ -80,6 +80,7 @@ services:
     App\Health\HealthService:
         arguments:
             $projectDir: '%kernel.project_dir%'
+            $prospecting: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
 
     App\Health\HealthStateStore:
         arguments:
@@ -199,6 +200,10 @@ services:
     App\Reminder\OutreachReminder:
         arguments:
             $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
+
+    App\Api\Prospecting\QualificationController:
+        arguments:
+            $knownStack: '%app.profile.known_stack%'
 
     App\Command\ProspectingWorkCommand:
         arguments:

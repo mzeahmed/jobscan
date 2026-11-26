@@ -48,8 +48,8 @@ final class ListCompaniesController extends AbstractProspectingController
         }
 
         $sort = (string) $request->query->get('sort', 'name');
-        if (!\in_array($sort, ['name', 'recent'], true)) {
-            $errors['sort'] = 'Valeur attendue : name, recent.';
+        if (!\in_array($sort, ['name', 'recent', 'score'], true)) {
+            $errors['sort'] = 'Valeur attendue : name, recent, score.';
         }
 
         $page = filter_var($request->query->get('page', '1'), FILTER_VALIDATE_INT);

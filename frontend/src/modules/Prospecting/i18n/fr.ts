@@ -42,6 +42,7 @@ export const fr = {
       sort: 'Tri',
       sortName: 'Par nom',
       sortRecent: 'Ajoutées récemment',
+      sortScore: 'Par score du site',
       apply: 'Filtrer',
       reset: 'Réinitialiser'
     },
@@ -54,7 +55,14 @@ export const fr = {
     },
     nature: {company: 'Entreprise', town_hall: 'Mairie', association: 'Association'},
     status: {to_contact: 'À étudier', ready: 'À contacter', out_of_scope: 'Hors périmètre'},
-    table: {caption: 'Établissements', name: 'Nom', activity: 'Activité', employees: 'Effectif'},
+    table: {
+      caption: 'Établissements',
+      name: 'Nom',
+      activity: 'Activité',
+      employees: 'Effectif',
+      score: 'Score du site',
+      unscored: 'Non évaluée'
+    },
     outreach: {
       title: 'Démarches',
       mine: 'Mes démarches',
@@ -119,6 +127,26 @@ export const fr = {
       message: 'Message de relance à copier',
       copySubject: 'Copier l’objet de la relance',
       copyBody: 'Copier la relance'
+    },
+    registry: {
+      title: 'Ajouter une entreprise',
+      hint: 'La recherche envoie seulement ce texte à recherche-entreprises.api.gouv.fr. Rien n’est ajouté sans votre choix.',
+      query: 'Nom ou SIRET',
+      search: 'Chercher au registre',
+      none: 'Aucune entreprise active trouvée.',
+      add: 'Ajouter',
+      open: 'Voir la fiche'
+    },
+    qualification: {
+      title: 'Score d’après le site',
+      hint: 'Quelques pages du site enregistré sont lues à votre demande. Le score est un indice, pas une preuve : une information non trouvée n’est pas une absence.',
+      score: 'Score : {{score}} sur 10',
+      read_one: '{{count}} page lue le {{date}}',
+      read_other: '{{count}} pages lues le {{date}}',
+      unknown: 'Non trouvé : {{items}}.',
+      run: 'Analyser le site',
+      running: 'Lecture du site…',
+      noWebsite: 'Enregistrez d’abord le site officiel dans « Votre suivi ».'
     },
     contacts: {
       title: 'Contacts',

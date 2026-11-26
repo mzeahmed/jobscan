@@ -27,6 +27,7 @@ final readonly class HealthService
         private HealthThresholds $thresholds,
         private string $projectDir,
         private ?\Closure $diskSpace = null,
+        private bool $prospecting = false,
     ) {
     }
 
@@ -40,6 +41,7 @@ final readonly class HealthService
             'analyses' => $this->analysis(...),
             'notifications' => $this->notifications(...),
             'rappels' => $this->reminders(...),
+            'prospection' => $this->prospectingTasks(...),
             'disque' => $this->disk(...),
             'profils' => $this->profile(...),
             'interface web' => $this->interface(...),
@@ -253,9 +255,40 @@ final readonly class HealthService
             ['lagged' => $now->modify(sprintf('-%d hours', $this->thresholds->reminderLagHours))->format('Y-m-d H:i:s')],
         );
 
+        if ($this->prospecting) {
+            $missed += (int) $this->connection->fetchOne(
+                "SELECT COUNT(*) FROM outreach o JOIN company c ON c.id = o.company_id WHERE o.follow_up_at <= :lagged AND o.follow_up_reminded_at IS NULL AND o.follow_up_blocked = 0 AND o.status IN ('applied', 'no_response') AND c.nature != 'town_hall'",
+                ['lagged' => $now->modify(sprintf('-%d hours', $this->thresholds->reminderLagHours))->format('Y-m-d H:i:s')],
+            );
+        }
+
         return $missed > 0
             ? [HealthCheck::warning('rappels', sprintf('%d rappel(s) de relance non envoyé(s) : lancez `app:reminders:send` (le cron tourne-t-il ?)', $missed))]
             : [HealthCheck::ok('rappels', 'aucun rappel en retard')];
+    }
+
+    /**
+     * Rien à dire quand la prospection est désactivée.
+     *
+     * @return list<HealthCheck>
+     * @throws \Doctrine\DBAL\Exception|\DateMalformedStringException
+     */
+    private function prospectingTasks(\DateTimeImmutable $now): array
+    {
+        if (!$this->prospecting) {
+            return [];
+        }
+
+        $waiting = (int) $this->connection->fetchOne("SELECT COUNT(*) FROM prospecting_run WHERE status = 'queued' AND created_at <= :lagged", ['lagged' => $now->modify('-1 hour')->format('Y-m-d H:i:s')]);
+        if ($waiting > 0) {
+            return [HealthCheck::warning('prospection', sprintf('%d tâche(s) en attente depuis plus d\'une heure : `app:prospecting:work` est-il planifié ?', $waiting))];
+        }
+
+        $last = $this->connection->fetchOne('SELECT status FROM prospecting_run ORDER BY id DESC LIMIT 1');
+
+        return $last === 'failed'
+            ? [HealthCheck::warning('prospection', 'la dernière tâche a échoué : voir l\'écran Entreprises')]
+            : [HealthCheck::ok('prospection', 'aucune tâche en souffrance')];
     }
 
     /**

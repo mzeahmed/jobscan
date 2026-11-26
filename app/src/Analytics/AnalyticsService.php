@@ -56,6 +56,29 @@ final readonly class AnalyticsService
             $parameters['since'] = $since->format('Y-m-d H:i:s');
         }
 
+        return [...$this->connection->fetchAllAssociative($sql, $parameters), ...$this->sentOutreach($since)];
+    }
+
+    /**
+     * Candidatures spontanées déclarées envoyées, sous la même forme : leur « source » les désigne.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function sentOutreach(?\DateTimeImmutable $since): array
+    {
+        $sql = <<<'SQL'
+            SELECT o.id, o.status, o.sent_at AS applied_at, o.responded_at, o.cv_version_id, o.cv_version_label, NULL AS search_profile_id, o.channel, 'candidature spontanée' AS source,
+                EXISTS (SELECT 1 FROM outreach_status_change c WHERE c.outreach_id = o.id AND c.to_status IN ('interview', 'technical_test')) AS interview,
+                EXISTS (SELECT 1 FROM outreach_status_change c WHERE c.outreach_id = o.id AND c.to_status IN ('offer', 'accepted')) AS offer
+            FROM outreach o
+            WHERE o.sent_at IS NOT NULL
+            SQL;
+        $parameters = [];
+        if ($since !== null) {
+            $sql .= ' AND o.sent_at >= :since';
+            $parameters['since'] = $since->format('Y-m-d H:i:s');
+        }
+
         return $this->connection->fetchAllAssociative($sql, $parameters);
     }
 

@@ -153,6 +153,7 @@ final readonly class Presenter
             'employee_range' => SireneReference::employeeRangeLabel($company->getEmployeeRange()),
             'nature' => ['value' => $company->getNature()->value, 'label' => $company->getNature()->label()],
             'status' => ['value' => $company->getStatus()->value, 'label' => $company->getStatus()->label()],
+            'score' => $company->getQualificationScore(),
         ];
     }
 
@@ -169,6 +170,11 @@ final readonly class Presenter
             'founded_at' => $company->getFoundedAt()?->format('Y-m-d'),
             'website' => SafeUrl::http($company->getWebsite()),
             'notes' => $company->getNotes(),
+            'qualification' => $company->getQualificationDetails() === null ? null : [
+                ...$company->getQualificationDetails(),
+                'score' => $company->getQualificationScore(),
+                'at' => $company->getQualifiedAt()?->format(DATE_ATOM),
+            ],
             'created_at' => $company->getCreatedAt()->format(DATE_ATOM),
             'updated_at' => $company->getUpdatedAt()->format(DATE_ATOM),
             'statuses' => array_map(static fn (CompanyStatus $s): array => ['value' => $s->value, 'label' => $s->label()], CompanyStatus::cases()),

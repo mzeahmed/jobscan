@@ -9,6 +9,7 @@ export interface MockCompany {
   notes: string | null;
   status: string;
   contacts: MockContact[];
+  score?: number | null;
 }
 
 export interface MockContact {
@@ -134,6 +135,17 @@ function presentOutreach(mock: ProspectingMock, item: MockOutreach) {
 function present(mock: ProspectingMock, company: MockCompany) {
   return {
     ...company,
+    score: company.score ?? null,
+    qualification:
+      company.score === undefined || company.score === null
+        ? null
+        : {
+            score: company.score,
+            signals: [{label: 'Produit logiciel ou plateforme', weight: 4, evidence: 'Notre SaaS…'}],
+            unknown: ['Équipe logicielle ou technique'],
+            pages: 2,
+            at: '2026-11-20T10:00:00+00:00'
+          },
     contacts: company.contacts.map(presentContact),
     outreach: mock.outreach.filter((item) => item.companyId === company.id).map((item) => presentOutreach(mock, item)),
     siret: '12345678900012',
@@ -206,7 +218,7 @@ export async function handleProspecting(
     return json(200, success({items}));
   }
 
-  if (path === '/prospecting/companies') {
+  if (path === '/prospecting/companies' && method === 'GET') {
     mock.listQueries.push(url.searchParams.toString());
     const q = (url.searchParams.get('q') ?? '').toLowerCase();
     const items = mock.companies.filter((company) => company.name.toLowerCase().includes(q));
@@ -220,6 +232,32 @@ export async function handleProspecting(
         naf_codes: ['62.01Z']
       })
     );
+  }
+
+  if (path === '/prospecting/registry') {
+    mock.outreachWrites.push({registry: url.searchParams.get('q')});
+
+    return json(
+      200,
+      success({
+        items: [{siret: '55555555500055', name: 'GAMMA', commune: 'Aix', activity: '62.01Z', company_id: null}]
+      })
+    );
+  }
+
+  if (path === '/prospecting/companies' && method === 'POST') {
+    mock.companies.push(makeCompany(9, {name: 'GAMMA'}));
+
+    return json(201, success({id: 9, message: 'Entreprise ajoutée.'}));
+  }
+
+  const qualification = /^\/prospecting\/companies\/(\d+)\/qualification$/.exec(path);
+
+  if (qualification) {
+    const target = mock.companies.find((candidate) => candidate.id === Number(qualification[1]))!;
+    target.score = 8;
+
+    return json(200, success({company: present(mock, target), message: '2 page(s) lue(s).'}));
   }
 
   if (path === '/prospecting/outreach') {

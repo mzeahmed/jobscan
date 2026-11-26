@@ -6,6 +6,8 @@ namespace App\Repository;
 
 use App\Entity\Company;
 use Doctrine\ORM\QueryBuilder;
+use App\Prospecting\CompanyNature;
+use App\Prospecting\CompanyStatus;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -53,6 +55,10 @@ final class CompanyRepository extends ServiceEntityRepository
         $query = $this->filtered($filters);
         if ($sort === 'recent') {
             $query->orderBy('c.createdAt', 'DESC');
+        } elseif ($sort === 'score') {
+            // Les entreprises non évaluées viennent après, sans être traitées comme des scores nuls.
+            $query->addSelect('CASE WHEN c.qualificationScore IS NULL THEN 1 ELSE 0 END AS HIDDEN unscored')
+                ->orderBy('unscored', 'ASC')->addOrderBy('c.qualificationScore', 'DESC')->addOrderBy('c.name', 'ASC');
         } else {
             $query->orderBy('c.name', 'ASC');
         }
@@ -61,6 +67,30 @@ final class CompanyRepository extends ServiceEntityRepository
         $items = $query->addOrderBy('c.id', 'ASC')->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage)->getQuery()->getResult();
 
         return ['items' => $items, 'total' => $total, 'page' => $page];
+    }
+
+    /** Structures trop petites, jamais touchées par vous : marquées hors périmètre, jamais supprimées. */
+    public function markTooSmall(bool $dryRun, \DateTimeImmutable $now): int
+    {
+        $where = "c.status = :open AND c.notes IS NULL AND c.website IS NULL
+            AND ((c.nature = :company AND c.employeeRange IN ('00', '01', '02')) OR (c.nature = :association AND c.employeeRange = '00'))
+            AND NOT EXISTS (SELECT ct.id FROM App\\Entity\\CompanyContact ct WHERE ct.company = c)
+            AND NOT EXISTS (SELECT o.id FROM App\\Entity\\Outreach o WHERE o.company = c)";
+        $parameters = ['open' => CompanyStatus::ToContact, 'company' => CompanyNature::Company, 'association' => CompanyNature::Association];
+
+        $dql = $dryRun
+            ? 'SELECT COUNT(c.id) FROM App\\Entity\\Company c WHERE ' . $where
+            : 'UPDATE App\\Entity\\Company c SET c.status = :out, c.updatedAt = :now WHERE ' . $where;
+        $query = $this->getEntityManager()->createQuery($dql);
+        foreach ($parameters as $name => $value) {
+            $query->setParameter($name, $value);
+        }
+
+        if ($dryRun) {
+            return (int) $query->getSingleScalarResult();
+        }
+
+        return (int) $query->setParameter('out', CompanyStatus::OutOfScope)->setParameter('now', $now)->execute();
     }
 
     /** @return list<Company> entreprises dont les notes citent ce texte */

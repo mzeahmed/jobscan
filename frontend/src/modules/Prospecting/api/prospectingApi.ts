@@ -6,7 +6,8 @@ import {
   type CompanyFilters,
   type CompanyPatch,
   type ProspectingRun,
-  type ProspectingStatus
+  type ProspectingStatus,
+  type RegistryItem
 } from '@/modules/Prospecting/domain/company.ts';
 
 export function getProspectingStatus(token: string | null, signal?: AbortSignal): Promise<ProspectingStatus> {
@@ -42,4 +43,16 @@ export function listRuns(token: string | null, signal?: AbortSignal): Promise<{i
 
 export function startScan(token: string | null): Promise<{run: ProspectingRun; message: string}> {
   return symfonyClient.fetch('/prospecting/runs', token, {method: 'POST', body: JSON.stringify({type: 'scan'})});
+}
+
+export function searchRegistry(token: string | null, query: string): Promise<{items: RegistryItem[]}> {
+  return symfonyClient.fetch('/prospecting/registry', token, {query: {q: query}});
+}
+
+export function addCompany(token: string | null, siret: string): Promise<{id: number; message: string}> {
+  return symfonyClient.fetch('/prospecting/companies', token, {method: 'POST', body: JSON.stringify({siret})});
+}
+
+export function qualifyCompany(token: string | null, id: number): Promise<{company: CompanyDetail; message: string}> {
+  return symfonyClient.fetch(`/prospecting/companies/${id}/qualification`, token, {method: 'POST'});
 }

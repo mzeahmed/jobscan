@@ -26,7 +26,7 @@ JOBSCAN est un copilote de recherche d'emploi auto-hébergé : il collecte des o
 
 ## Ouvert
 
-- [ ] **Prospection** (candidature spontanée, sans envoi) : entreprises, contacts, démarches et relances livrés ; analytics et carte à faire ([PROSPECTION](technical/PROSPECTION.md))
+- [ ] **Prospection** (candidature spontanée, sans envoi) : livrée jusqu'au score des sites ; carte et trajets à décider ([PROSPECTION](technical/PROSPECTION.md))
 - [ ] **Alertes email** : codées, à valider sur de vrais emails ([EMAIL](features/EMAIL.md))
 - [ ] **France Travail** : code prêt et désactivé, accès à l'API restreint ([PROVIDERS](features/PROVIDERS.md))
 - [ ] **Front** : passage à i18next 26 (avis de sécurité modéré sur la version 25)

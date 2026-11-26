@@ -25,6 +25,8 @@ Dans l'écran React : **Analytics** (`/analytics`, alimenté par `GET /api/v1/an
 
 **Rendement des sources**, sur les offres collectées (**hors doublons probables**, une offre vue par deux sources n'est comptée que pour la première) : collectées, compatibles (au moins un profil de recherche la juge compatible), notifiées, suivies, postulées.
 
+Les candidatures spontanées déclarées envoyées sont comptées avec les autres, sous la source « candidature spontanée ». Le rendement des sources ne porte que sur les offres.
+
 ## Lecture : des comptages, pas des preuves
 
 - **Un pourcentage n'est affiché qu'à partir de 5 candidatures.** En dessous, seul le décompte apparaît (« 1/2 ») : « 1 réponse sur 2 » ne dit rien d'un CV ou d'un canal. Dans le JSON, le taux vaut alors `null`.

@@ -73,6 +73,7 @@ export const fr = {
       saved: 'Sauvegarder',
       ignored: 'Ignorer',
       archived: 'Archiver',
+      findCompany: 'Chercher l’entreprise',
       clear: 'Retirer la décision',
       working: 'En cours…'
     },

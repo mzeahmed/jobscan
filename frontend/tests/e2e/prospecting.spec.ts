@@ -1,5 +1,6 @@
 import {expect, type Page, test} from '@playwright/test';
 import {mockApi} from './mockApi.ts';
+import {makeJob} from './mockJobs.ts';
 import {makeCompany, type ProspectingMock} from './mockProspecting.ts';
 
 async function open(page: Page, path: string, prospecting: Partial<ProspectingMock> = {}) {
@@ -26,7 +27,7 @@ test.describe('prospection', () => {
     await expect(page.getByText('2 établissements')).toBeVisible();
     await expect(page.getByRole('row').filter({hasText: 'Alpha'})).toContainText('Inconnu');
 
-    await page.getByLabel('Nom').fill('alp');
+    await page.getByLabel('Nom', {exact: true}).fill('alp');
     await page.getByRole('button', {name: 'Filtrer'}).click();
 
     await expect(page).toHaveURL(/q=alp/);
@@ -318,5 +319,49 @@ test.describe('relances', () => {
 
     await expect(page.getByRole('region', {name: 'Relance'}).getByText(/Une réponse est enregistrée/)).toBeVisible();
     await expect(page.getByRole('button', {name: 'Planifier la relance'})).toHaveCount(0);
+  });
+});
+
+test.describe('confort', () => {
+  test('depuis une offre, on cherche l’entreprise au registre puis on la choisit', async ({page}) => {
+    const api = await mockApi(page, {
+      session: true,
+      jobs: [makeJob(1, {company: 'Gamma & Cie'})],
+      prospecting: {enabled: true}
+    });
+    await page.goto('/jobs');
+    await page.getByRole('link', {name: 'Chercher l’entreprise'}).click();
+    const form = page.getByRole('form', {name: 'Ajouter une entreprise'});
+
+    await expect(form.getByLabel('Nom ou SIRET')).toHaveValue('Gamma & Cie');
+    expect(api.prospecting.outreachWrites).toHaveLength(0);
+
+    await form.getByRole('button', {name: 'Chercher au registre'}).click();
+    await page.getByRole('listitem', {name: 'GAMMA'}).getByRole('button', {name: 'Ajouter'}).click();
+
+    await expect(page).toHaveURL(/\/companies\/9$/);
+    expect(api.prospecting.outreachWrites[0]).toEqual({registry: 'Gamma & Cie'});
+  });
+
+  test('sans module, l’offre ne propose pas la recherche', async ({page}) => {
+    await mockApi(page, {session: true, jobs: [makeJob(1)]});
+    await page.goto('/jobs');
+
+    await expect(page.getByRole('article')).toBeVisible();
+    await expect(page.getByRole('link', {name: 'Chercher l’entreprise'})).toHaveCount(0);
+  });
+
+  test('le score demande un site, puis s’affiche avec ses raisons', async ({page}) => {
+    await open(page, '/companies/1', {companies: [makeCompany(1)]});
+    await expect(page.getByRole('button', {name: 'Analyser le site'})).toBeDisabled();
+
+    await page.getByLabel('Site web').fill('https://alpha.example');
+    await page.getByRole('button', {name: 'Enregistrer', exact: true}).click();
+    await page.getByRole('button', {name: 'Analyser le site'}).click();
+
+    const card = page.getByRole('region', {name: 'Score d’après le site'});
+    await expect(card.getByText('Score : 8 sur 10')).toBeVisible();
+    await expect(card.getByText('Produit logiciel ou plateforme (+4)')).toBeVisible();
+    await expect(card.getByText('Non trouvé : Équipe logicielle ou technique.')).toBeVisible();
   });
 });

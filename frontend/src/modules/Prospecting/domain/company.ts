@@ -23,6 +23,24 @@ export interface CompanySummary {
   employee_range: string | null;
   nature: Choice;
   status: Choice;
+  /** Score 0–10 d'après le site ; `null` : jamais évaluée (ce n'est pas un zéro). */
+  score: number | null;
+}
+
+export interface Qualification {
+  score: number;
+  signals: {label: string; weight: number; evidence: string}[];
+  unknown: string[];
+  pages: number;
+  at: string;
+}
+
+export interface RegistryItem {
+  siret: string;
+  name: string;
+  commune: string | null;
+  activity: string | null;
+  company_id: number | null;
 }
 
 export interface CompanyDetail extends CompanySummary {
@@ -37,6 +55,7 @@ export interface CompanyDetail extends CompanySummary {
   created_at: string;
   updated_at: string;
   statuses: Choice[];
+  qualification: Qualification | null;
   contacts: Contact[];
   outreach: OutreachSummary[];
 }
@@ -83,7 +102,7 @@ export interface CompanyFilters {
   nature: string;
   status: string;
   employees: string;
-  sort: 'name' | 'recent';
+  sort: 'name' | 'recent' | 'score';
   page: number;
 }
 
@@ -112,7 +131,7 @@ export function parseCompanyFilters(params: URLSearchParams): CompanyFilters {
     nature: oneOf(text('nature'), natureValues),
     status: oneOf(text('status'), statusValues),
     employees: oneOf(text('employees'), employeeValues),
-    sort: params.get('sort') === 'recent' ? 'recent' : 'name',
+    sort: params.get('sort') === 'recent' ? 'recent' : params.get('sort') === 'score' ? 'score' : 'name',
     page: Number.isInteger(page) && page >= 1 && page <= 100000 ? page : 1
   };
 }
