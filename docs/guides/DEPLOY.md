@@ -75,7 +75,7 @@ déclenchées (elles appellent des services externes) : lancez-en une à la main
 - Avec un jeton Telegram invalide, le service `telegram` journalise un refus toutes les 5 secondes (il ne plante pas).
 
 - **SQLite sur un volume** : un seul hôte, plusieurs processus (web, cron, Telegram) qui écrivent peu ; ce n'est pas une architecture multi-serveurs. Pour de la haute disponibilité, il faudrait PostgreSQL.
-- **Sauvegarde** : `docker run --rm -v jobscan-prod_var:/var -v "$PWD":/backup alpine tar czf /backup/jobscan-var.tgz -C /var .` (et sauvegardez `app/config/profile/local/`). Rien n'est automatisé.
+- **Sauvegarde** : `docker run --rm -v jobscan-prod_var:/var -v "$PWD":/backup alpine tar czf /backup/jobscan-var.tgz -C /var .` (et sauvegardez `app/config/profile/local/`). Rien n'est automatisé. La base est en mode WAL : copiez tout le dossier (fichiers `-wal` et `-shm` compris), jamais le seul `jobscan.db`, et de préférence services arrêtés.
 - **HTTPS** : non fourni par cette pile (la pile de développement a Traefik avec des certificats locaux).
 - **Mises à jour** : `git pull && make prod-up` reconstruit l'image ; le volume `var` et les migrations suivent. Pas de déploiement sans interruption.
 - Architectures : `amd64` et `arm64` (supercronic épinglé par empreinte pour chacune).

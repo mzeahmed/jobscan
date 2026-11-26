@@ -12,9 +12,14 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 
 ### 2026-11-26
 
+#### Added
+
+- Prospection, lot 0 (désactivée par défaut, `PROSPECTING_ENABLED`) : réglages locaux `prospecting.yaml` (`app:prospecting:init|validate`), file de tâches `prospecting_run` exécutée par `app:prospecting:work` (crontab, `make prospecting-work`). Migration non destructive.
+
 #### Changed
 
-- Docs : plan du module Prospection (`docs/technical/PROSPECTION.md`), non développé.
+- SQLite : la base passe en mode WAL (fichiers `-wal` et `-shm` à côté d'elle ; à inclure dans les sauvegardes).
+- Docs : plan du module Prospection (`docs/technical/PROSPECTION.md`).
 - Docs rangées dans `docs/guides/`, `docs/features/` et `docs/technical/`, avec un sommaire `docs/README.md` ; trois providers ATS ajoutés au tableau.
 - README ramené à l'essentiel ; le détail est dans `docs/INSTALLATION.md`, `docs/CONFIGURATION.md`, `docs/COLLECTION.md` et `docs/PROVIDERS.md`. Barème de scoring corrigé d'après `jobscan.yaml`.
 - Docs : commandes `make` et exemple de provider corrigés, `ROADMAP.md` réécrite, dates du journal alignées sur les commits.

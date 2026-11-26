@@ -1,4 +1,4 @@
-.PHONY: help setup hosts build up down logs bash migrate run-pipeline llm-load llm-status alerts fix-perms test test-unit test-integration prod-up prod-up-workers prod-down prod-logs prod-ps front-check front-e2e front-bash
+.PHONY: help setup hosts build up down logs bash migrate run-pipeline prospecting-work llm-load llm-status alerts fix-perms test test-unit test-integration prod-up prod-up-workers prod-down prod-logs prod-ps front-check front-e2e front-bash
 
 COMPOSE = docker compose -f docker-compose.yml
 COMPOSE_PROD = docker compose -f docker-compose.prod.yml
@@ -132,6 +132,9 @@ run-pipeline: ## Lance la pipeline JOBSCAN — Exemple : make run-pipeline RESET
 	@echo "$(YELLOW)Lancement de la pipeline JOBSCAN...$(NO_COLOR)"
 	cd app && $(PHP) bin/console app:jobs:run $(if $(filter 1 true yes,$(RESET)),--reset,) $(PIPELINE_ARGS)
 	@echo "$(GREEN)Pipeline JOBSCAN terminée$(NO_COLOR)"
+
+prospecting-work: ## Exécute une tâche de prospection en attente — Exemple : make prospecting-work ARGS=--ping
+	cd app && $(PHP) bin/console app:prospecting:work -v $(ARGS)
 
 llm-load: ## Charge le modèle LM Studio utilisé par JOBSCAN — Exemple : make llm-load
 	@command -v lms >/dev/null 2>&1 || (echo "$(RED)CLI LM Studio 'lms' introuvable.$(NO_COLOR)" && exit 1)

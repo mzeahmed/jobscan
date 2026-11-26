@@ -1,6 +1,6 @@
 # Plan : module Prospection (candidature spontanée)
 
-> **Statut : plan, rien n'est développé.** Les points marqués « à décider » attendent une réponse avant le lot concerné.
+> **Statut : lot 0 livré** (socle, voir [Utiliser le socle](#utiliser-le-socle)) ; lots 1 à 5 non développés. Les points marqués « à décider » attendent une réponse avant le lot concerné.
 
 ## 1. Objectif
 
@@ -60,9 +60,9 @@ Choix à noter :
 
 ### 3.2 Réglages et modèles de message
 
-Un fichier local `prospecting.yaml`, dans le dossier du profil (ignoré par Git, exclu des images), validé comme `candidate.yaml` : point de référence, rayon, départements, codes NAF, inclusion des mairies et associations, modèles d'objet et de corps (`{salutation}`, `{denomination}`, `{poste}`, `{accroche}`, `{prenom}`, `{nom}`), délais de relance (5 puis 7 jours, deux au plus).
+Un fichier local `prospecting.yaml`, dans le dossier du profil (ignoré par Git, exclu des images), validé comme `candidate.yaml` : point de référence, rayon, départements, codes NAF, inclusion des mairies et associations, modèles d'objet et de corps (`{salutation}`, `{denomination}`, `{poste}`, `{accroche}`, `{mon_nom}`), délais de relance (5 puis 7 jours, deux au plus).
 
-L'écran affiche ces réglages sans les modifier, comme pour le profil. **À décider** si vous préférez les modifier à l'écran : ils iraient alors en base.
+Décidé : un fichier local. L'écran affichera ces réglages sans les modifier, comme pour le profil.
 
 ### 3.3 Tâches longues
 
@@ -72,9 +72,9 @@ Un scan Sirene dure plusieurs minutes (2,5 s entre deux appels pour respecter la
 2. `app:prospecting:work`, lancé chaque minute par cron sous `flock`, exécute la plus ancienne ;
 3. l'écran suit la progression par interrogation périodique.
 
-En développement, sans service cron, la commande se lance à la main (cible `make` à ajouter). Une tâche restée `running` après un arrêt brutal est repassée en `failed` après un délai.
+Une seule tâche s'exécute à la fois. Une tâche `running` sans signe de vie depuis 15 minutes est repassée en `failed` : chaque type de tâche doit signaler son avancement plus souvent. En développement, sans service cron, la commande se lance à la main.
 
-**SQLite et écritures concurrentes.** Je n'ai trouvé ni `journal_mode` ni `busy_timeout` dans la configuration actuelle. Avant le premier scan : activer le mode WAL et un délai d'attente, valider par petites transactions (une page à la fois), et tester un scan pendant une collecte d'offres.
+**SQLite et écritures concurrentes.** La base passe en mode WAL à la connexion : les lectures ne sont plus bloquées par une écriture longue. Le délai d'attente d'un verrou est celui de PDO (60 s, vérifié). Reste à faire au lot 1 : valider par petites transactions (une page à la fois) et tester un scan pendant une collecte d'offres.
 
 ### 3.4 API (jeton exigé, comme le reste)
 
@@ -116,10 +116,10 @@ Chaque contact garde sa **source et sa date de collecte**. Vous restez responsab
 
 Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-cs-fixer, les tests Playwright des écrans touchés, la documentation et un message de commit proposé.
 
-### Lot 0 — Socle
+### Lot 0 — Socle ✅
 
 - Interrupteur `PROSPECTING_ENABLED`, `prospecting.yaml` et son exemple, validation.
-- WAL et délai d'attente SQLite, `prospecting_run`, `app:prospecting:work`, ligne de crontab.
+- Mode WAL de SQLite, `prospecting_run`, `app:prospecting:work`, ligne de crontab.
 
 **Fini quand :** une tâche factice passe de `queued` à `done`, et un second lancement simultané ne la double pas.
 
@@ -163,6 +163,21 @@ Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-c
 - Depuis une offre : créer ou retrouver l'entreprise. Le rapprochement par nom est ambigu, vous le confirmez.
 - Annuaire French Tech : **à décider** (collecte d'une page tierce, utile pour un seul chapitre).
 
+### Utiliser le socle
+
+Dans `app/.env.local` : `PROSPECTING_ENABLED=true`, puis :
+
+```bash
+make migrate                                   # table prospecting_run
+cd app
+php bin/console app:prospecting:init           # prospecting.yaml dans le dossier du profil
+php bin/console app:prospecting:validate       # contrôle, sans afficher le contenu
+cd ..
+make prospecting-work ARGS=--ping              # tâche sans effet : vérifie la file
+```
+
+Le fichier `prospecting.yaml` est validé mais n'est encore lu par aucune tâche : le scan arrive au lot 1. En production, le service `cron` lance `app:prospecting:work` chaque minute ; sans l'interrupteur, la commande ne fait rien.
+
 ## 6. Ce que « sans envoi » change pour les réponses
 
 Jobreach reliait une réponse à sa candidature par le `Message-ID` de l'email qu'il avait envoyé. Ici, c'est votre messagerie qui envoie : **cet identifiant est inconnu de Jobscan**.
@@ -185,10 +200,10 @@ Les tests de Jobreach n'ont pas été exécutés pour établir ce plan : chaque 
 
 ## 8. À décider
 
+Déjà tranché : modèles dans un fichier local ; aucune donnée de Jobreach à reprendre.
+
 | Question | Avant le | Proposition |
 |---|---|---|
-| Reprendre les données de Jobreach (entreprises, contacts, candidatures) ? | lot 1 | si elles existent, une commande d'import unique, avec simulation préalable |
-| Modèles de message : fichier local ou écran ? | lot 0 | fichier local |
 | SerpAPI et Hunter (services payants qui reçoivent des noms) ? | lot 2 | les reporter tant que la saisie manuelle suffit |
 | Annuaire French Tech ? | lot 5 | seulement si vous visez ce chapitre |
 | Que devient le dépôt Jobreach ? | après le lot 4 | le conserver en lecture seule |

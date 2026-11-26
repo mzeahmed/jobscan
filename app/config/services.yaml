@@ -27,6 +27,8 @@ services:
     _instanceof:
         App\Provider\JobProviderInterface:
             tags: ['app.job_provider']
+        App\Prospecting\TaskInterface:
+            tags: ['app.prospecting_task']
         App\Email\Parser\EmailParserInterface:
             tags: ['app.email_parser']
 
@@ -171,6 +173,23 @@ services:
     App\Api\Identity\Token\RefreshTokenService:
         arguments:
             $ttl: 2592000
+
+    # Prospection (candidature spontanée) : désactivée tant que PROSPECTING_ENABLED n'est pas à true.
+    App\Prospecting\RunWorker:
+        arguments:
+            $tasks: !tagged_iterator app.prospecting_task
+
+    App\Prospecting\Config\ProspectingSettingsLoader:
+        arguments:
+            $directory: '%app.profile.directory%'
+
+    App\Command\ProspectingWorkCommand:
+        arguments:
+            $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
+
+    App\Command\ProspectingInitCommand:
+        arguments:
+            $examplesDirectory: '%kernel.project_dir%/config/profile'
 
     App\Assistant\LlmDraftWriter:
         arguments:

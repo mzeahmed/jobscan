@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Prospecting\Config;
+
+use Symfony\Component\Yaml\Yaml;
+use Symfony\Component\Config\Definition\Processor;
+use Symfony\Component\Yaml\Exception\ParseException;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+
+/** Charge `prospecting.yaml` dans le dossier du profil (fichier local, jamais versionné). */
+final readonly class ProspectingSettingsLoader
+{
+    public const string FILE = 'prospecting.yaml';
+
+    public function __construct(private string $directory)
+    {
+    }
+
+    public function path(): string
+    {
+        return rtrim($this->directory, '/') . '/' . self::FILE;
+    }
+
+    /**
+     * @return ProspectingSettings|null null si le fichier n'existe pas
+     *
+     * @throws InvalidSettingsException
+     */
+    public function load(): ?ProspectingSettings
+    {
+        if (!is_file($this->path())) {
+            return null;
+        }
+
+        try {
+            $data = Yaml::parseFile($this->path());
+        } catch (ParseException $e) {
+            throw new InvalidSettingsException(sprintf('%s : YAML invalide (ligne %d).', self::FILE, $e->getParsedLine()), previous: $e);
+        }
+
+        if (!is_array($data) || array_is_list($data)) {
+            throw new InvalidSettingsException(sprintf('%s : le fichier doit contenir une table YAML (clé: valeur).', self::FILE));
+        }
+
+        try {
+            $config = new Processor()->processConfiguration(new ProspectingConfiguration(), [$data]);
+        } catch (InvalidConfigurationException $e) {
+            // Le message de Symfony peut recopier la valeur refusée : on ne garde que le champ et la consigne.
+            $message = preg_replace('/:\s*("(?:[^"\\\\]|\\\\.)*"|\[.*\]|\{.*\}|-?[\d.]+|true|false|null)\s*$/s', '', $e->getMessage()) ?? '';
+
+            throw new InvalidSettingsException(sprintf('%s : %s', self::FILE, $message), previous: $e);
+        }
+
+        $search = $config['search'];
+
+        return new ProspectingSettings(
+            trim((string) $search['point_reference']),
+            (float) $search['radius_km'],
+            array_values($search['departments']),
+            array_values($search['naf_codes']),
+            (bool) $search['include_town_halls'],
+            (bool) $search['include_associations'],
+            (string) $config['templates']['subject'],
+            (string) $config['templates']['body'],
+            (int) $config['follow_up']['first_delay_days'],
+            (int) $config['follow_up']['second_delay_days'],
+            (int) $config['follow_up']['max'],
+        );
+    }
+}
