@@ -10,6 +10,7 @@ import {Skeleton} from '@/design-system/components/Skeleton.tsx';
 import {TextField} from '@/design-system/components/TextField.tsx';
 import {NotFoundPage} from '@/layout/pages/NotFoundPage.tsx';
 import {ContactsCard} from '@/modules/Prospecting/components/ContactsCard.tsx';
+import {OutreachCard} from '@/modules/Prospecting/components/OutreachCard.tsx';
 import type {CompanyDetail} from '@/modules/Prospecting/domain/company.ts';
 import {useCompany, useUpdateCompany} from '@/modules/Prospecting/hooks/useProspecting.ts';
 
@@ -45,6 +46,7 @@ function Company({id}: {id: number}) {
               <CompanyForm company={company} />
             </Card>
             <ContactsCard companyId={company.id} contacts={company.contacts} />
+            <OutreachCard company={company} />
           </div>
           <Card title={t('prospecting.detail.legal')}>
             <LegalData company={company} />

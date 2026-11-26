@@ -111,8 +111,7 @@ final class ContactsController extends AbstractProspectingController
             return $this->unknown('Contact introuvable.');
         }
 
-        $this->entityManager->remove($found);
-        $this->entityManager->flush();
+        $this->privacy->remove($found);
 
         return $this->list($company, 'Contact effacé.');
     }

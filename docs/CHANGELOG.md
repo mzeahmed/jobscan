@@ -10,6 +10,16 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 
 ## [Unreleased]
 
+### 2026-11-27
+
+#### Added
+
+- Prospection, lot 3 : démarches (brouillon d'après les modèles, copie ou `mailto:`, envoi **déclaré**, statuts et historique), accroche facultative par LLM contrôlée, liste « Mes démarches ». Tables `outreach` et `outreach_status_change`, migration non destructive. Aucune route n'envoie de message. 5 tests Playwright.
+
+#### Changed
+
+- Effacement et opposition d'un contact : ses brouillons sont supprimés, les démarches envoyées conservées sans lien ; la purge épargne les contacts à qui vous avez écrit.
+
 ### 2026-11-26
 
 #### Added

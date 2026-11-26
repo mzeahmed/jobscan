@@ -1,6 +1,6 @@
 # Plan : module Prospection (candidature spontanée)
 
-> **Statut : lots 0 à 2 livrés** (socle, entreprises, contacts ; voir [Utiliser le module](#utiliser-le-module)) ; lots 3 à 5 non développés. Ni le scan ni la recherche des dirigeants n'ont **encore été essayés sur les vraies API**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
+> **Statut : lots 0 à 3 livrés** (socle, entreprises, contacts, démarches ; voir [Utiliser le module](#utiliser-le-module)) ; lots 4 et 5 non développés. Le scan a été essayé sur la vraie API Sirene ; la recherche des dirigeants et l'accroche par LLM **pas encore sur de vrais services**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
 
 ## 1. Objectif
 
@@ -139,7 +139,7 @@ Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-c
 
 **Fini quand :** un contact effacé disparaît partout, une adresse opposée ne peut plus être ni ajoutée ni utilisée.
 
-### Lot 3 — Démarches
+### Lot 3 — Démarches ✅
 
 - Table `outreach` et historique, brouillon par modèle ; accroche par LLM **local** en option, via le contrôle existant.
 - Écran Démarche, déclaration d'envoi.
@@ -206,6 +206,16 @@ Limites :
 - Les **notes** d'entreprise sont votre texte libre : elles ne sont pas effacées automatiquement. `export` les signale.
 - Une faute de frappe ou une autre adresse de la même personne n'est pas reconnue.
 - Les **sauvegardes** de la base conservent les données effacées jusqu'à leur remplacement.
+
+### Préparer et suivre une démarche
+
+Sur la fiche d'une entreprise, **Nouvelle démarche** : poste visé, destinataire facultatif, accroche. Le brouillon vient des modèles de `prospecting.yaml` ; votre nom vient de `candidate.yaml` (sinon `[Votre nom]`). La page de la démarche permet de le modifier, de **copier** l'objet et le message ou d'ouvrir votre messagerie, puis de déclarer **Je l'ai envoyé**. La liste « Mes démarches » est en haut de l'écran Entreprises.
+
+- Jobscan n'envoie rien et ne joint aucun CV.
+- Une adresse « à ne pas utiliser » n'a pas de lien de messagerie ; une adresse « à vérifier » demande confirmation.
+- Le message d'une démarche déclarée envoyée n'est plus modifiable ; un brouillon peut être effacé, une démarche envoyée se marque « Retirée ».
+- **Accroche par LLM** (facultative) : le moteur reçoit le nom, la commune et l'activité de l'entreprise, le poste, vos compétences et votre titre — ni le contact, ni vos notes, ni vos coordonnées. Un moteur distant exige `ASSISTANT_ALLOW_REMOTE_LLM=true`. La réponse est contrôlée (chiffres, compétences, liens) ; relisez-la.
+- **Droits des personnes** : effacer un contact supprime les brouillons qui lui étaient destinés. Une démarche envoyée reste dans votre historique, sans lien vers la fiche — **son texte peut encore citer son prénom**. La purge épargne les contacts à qui vous avez écrit ; `export` joint les démarches qui leur sont adressées.
 
 ## 6. Ce que « sans envoi » change pour les réponses
 

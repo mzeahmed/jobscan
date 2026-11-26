@@ -48,3 +48,19 @@
 .js-contact-heading {
   font-size: 14px;
 }
+
+.js-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 14px;
+}
+
+.js-sent-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+a.js-btn {
+  text-decoration: none;
+}

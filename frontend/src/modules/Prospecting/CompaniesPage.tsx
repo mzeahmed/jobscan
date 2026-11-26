@@ -3,12 +3,14 @@ import {Link, useSearchParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import {faBuilding} from '@fortawesome/free-solid-svg-icons';
 import {Button} from '@/design-system/components/Button.tsx';
+import {Card} from '@/design-system/components/Card.tsx';
 import {EmptyState} from '@/design-system/components/EmptyState.tsx';
 import {InlineAlert} from '@/design-system/components/InlineAlert.tsx';
 import {Pagination} from '@/design-system/components/Pagination.tsx';
 import {SelectField} from '@/design-system/components/SelectField.tsx';
 import {Skeleton} from '@/design-system/components/Skeleton.tsx';
 import {TextField} from '@/design-system/components/TextField.tsx';
+import {OutreachList} from '@/modules/Prospecting/components/OutreachList.tsx';
 import {ScanPanel} from '@/modules/Prospecting/components/ScanPanel.tsx';
 import {
   type CompanyFilters,
@@ -19,6 +21,7 @@ import {
   parseCompanyFilters,
   statusValues
 } from '@/modules/Prospecting/domain/company.ts';
+import {useOutreachList} from '@/modules/Prospecting/hooks/useOutreach.ts';
 import {useCompanies, useProspectingStatus} from '@/modules/Prospecting/hooks/useProspecting.ts';
 
 export function CompaniesPage() {
@@ -27,6 +30,7 @@ export function CompaniesPage() {
   const filters = useMemo(() => parseCompanyFilters(searchParams), [searchParams]);
   const status = useProspectingStatus();
   const companies = useCompanies(filters, status.data?.enabled === true);
+  const outreach = useOutreachList(status.data?.enabled === true).data?.items ?? [];
   const filtered = ['q', 'commune', 'naf', 'nature', 'status', 'employees'].some((name) => searchParams.has(name));
   const all = {value: '', label: t('prospecting.filters.all')};
 
@@ -68,6 +72,12 @@ export function CompaniesPage() {
       {header}
 
       <div className="js-stack">
+        {outreach.length > 0 && (
+          <Card title={t('prospecting.outreach.mine')}>
+            <OutreachList items={outreach} withCompany />
+          </Card>
+        )}
+
         {status.data && <ScanPanel status={status.data} />}
 
         <form

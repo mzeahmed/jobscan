@@ -21,6 +21,16 @@ export interface MockContact {
   source?: string;
 }
 
+export interface MockOutreach {
+  id: number;
+  companyId: number;
+  role: string;
+  contactId: number | null;
+  subject: string;
+  body: string;
+  status: 'draft' | 'applied' | 'interview';
+}
+
 export interface MockRun {
   status: 'queued' | 'running' | 'done' | 'failed';
   error?: string | null;
@@ -38,6 +48,9 @@ export interface ProspectingMock {
   contactPosts: unknown[];
   officerCalls: number;
   oppositions: number;
+  outreach: MockOutreach[];
+  /** Corps reçus par les écritures sur les démarches. */
+  outreachWrites: unknown[];
 }
 
 const STATUSES: Record<string, string> = {
@@ -72,10 +85,46 @@ const presentContact = (contact: MockContact) => ({
   collected_at: '2026-11-20T10:00:00+00:00'
 });
 
-function present(company: MockCompany) {
+const LABELS = {draft: 'Brouillon', applied: 'Postulé', interview: 'Entretien'} as const;
+
+function presentOutreach(mock: ProspectingMock, item: MockOutreach) {
+  const company = mock.companies.find((candidate) => candidate.id === item.companyId)!;
+  const contact = company.contacts.find((candidate) => candidate.id === item.contactId);
+  const quality = contact ? presentContact(contact).email_quality : null;
+
+  return {
+    id: item.id,
+    company: {id: company.id, name: company.name},
+    recipient: contact?.email ?? null,
+    target_role: item.role,
+    status: {value: item.status, label: LABELS[item.status]},
+    sent_at: item.status === 'draft' ? null : '2026-11-20T10:00:00+00:00',
+    updated_at: `${item.status}-${item.subject}`,
+    contact_id: item.contactId,
+    email: contact?.email ?? null,
+    email_quality: quality,
+    subject: item.subject,
+    body: item.body,
+    hook: null,
+    editable: item.status === 'draft',
+    channel: null,
+    cv: null,
+    notes: null,
+    allowed_transitions: item.status === 'applied' ? [{value: 'interview', label: 'Entretien'}] : [],
+    history: [{to: {value: item.status, label: LABELS[item.status]}, at: '2026-11-20T10:00:00+00:00', note: null}],
+    options: {
+      channels: [{value: 'email', label: 'Email'}],
+      cv_versions: [],
+      contacts: company.contacts.map((candidate) => ({id: candidate.id, label: candidate.email ?? 'Contact'}))
+    }
+  };
+}
+
+function present(mock: ProspectingMock, company: MockCompany) {
   return {
     ...company,
     contacts: company.contacts.map(presentContact),
+    outreach: mock.outreach.filter((item) => item.companyId === company.id).map((item) => presentOutreach(mock, item)),
     siret: '12345678900012',
     siren: '123456789',
     naf_code: '62.01Z',
@@ -154,12 +203,64 @@ export async function handleProspecting(
     return json(
       200,
       success({
-        items: items.map(present),
+        items: items.map((item) => present(mock, item)),
         pagination: {page: 1, per_page: 25, total: items.length, total_pages: 1},
         communes: ['Marseille'],
         naf_codes: ['62.01Z']
       })
     );
+  }
+
+  if (path === '/prospecting/outreach') {
+    return json(200, success({items: mock.outreach.map((item) => presentOutreach(mock, item))}));
+  }
+
+  const creation = /^\/prospecting\/companies\/(\d+)\/(outreach|hook)$/.exec(path);
+
+  if (creation) {
+    const input = route.request().postDataJSON() as {role: string; contact_id: number | null; hook: string | null};
+    mock.outreachWrites.push(input);
+
+    if (creation[2] === 'hook') {
+      return json(200, success({hook: 'Votre activité rejoint mon travail.', message: 'Proposée puis contrôlée.'}));
+    }
+
+    const item: MockOutreach = {
+      id: mock.outreach.length + 1,
+      companyId: Number(creation[1]),
+      role: input.role,
+      contactId: input.contact_id,
+      subject: `Candidature ${input.role}`,
+      body: `Madame, Monsieur,\n\n${input.hook ?? ''}`,
+      status: 'draft'
+    };
+    mock.outreach.push(item);
+
+    return json(201, success({outreach: presentOutreach(mock, item), message: 'Brouillon créé.'}));
+  }
+
+  const outreachRoute = /^\/prospecting\/outreach\/(\d+)(\/status)?$/.exec(path);
+
+  if (outreachRoute) {
+    const item = mock.outreach.find((candidate) => candidate.id === Number(outreachRoute[1]));
+
+    if (!item) {
+      return json(404, failure('Démarche introuvable.'));
+    }
+
+    if (method === 'DELETE') {
+      mock.outreach = mock.outreach.filter((candidate) => candidate !== item);
+
+      return json(200, success({message: 'Brouillon effacé.'}));
+    }
+
+    if (method !== 'GET') {
+      const input = route.request().postDataJSON() as Partial<MockOutreach>;
+      mock.outreachWrites.push(input);
+      Object.assign(item, input);
+    }
+
+    return json(200, success({outreach: presentOutreach(mock, item), message: 'Démarche enregistrée.'}));
   }
 
   const contactRoute = /^\/prospecting\/companies\/(\d+)\/(contacts|officers)(?:\/(\d+))?(\/opposition)?$/.exec(path);
@@ -229,8 +330,8 @@ export async function handleProspecting(
 
     Object.assign(company, patch);
 
-    return json(200, {...success({company: present(company), message: 'Fiche enregistrée.'})});
+    return json(200, {...success({company: present(mock, company), message: 'Fiche enregistrée.'})});
   }
 
-  return json(200, success({company: present(company)}));
+  return json(200, success({company: present(mock, company)}));
 }

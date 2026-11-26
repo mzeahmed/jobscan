@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Prospecting\Contact;
 
 use App\Entity\Company;
+use App\Entity\Outreach;
 use App\Entity\CompanyContact;
 use App\Entity\ContactOpposition;
 use App\Repository\CompanyRepository;
+use App\Repository\OutreachRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Repository\CompanyContactRepository;
 use App\Repository\ContactOppositionRepository;
+use App\Repository\OutreachStatusChangeRepository;
 
 /** Droits des personnes contactées : opposition, accès, effacement, durée de conservation. */
 final readonly class ContactPrivacy
@@ -20,6 +23,8 @@ final readonly class ContactPrivacy
         private CompanyContactRepository $contacts,
         private CompanyRepository $companies,
         private ContactOppositionRepository $oppositions,
+        private OutreachRepository $outreaches,
+        private OutreachStatusChangeRepository $outreachHistory,
     ) {
     }
 
@@ -73,6 +78,22 @@ final readonly class ContactPrivacy
         return $this->record($fingerprints, array_values(array_unique($targets, SORT_REGULAR)));
     }
 
+    /** Efface la fiche d'un contact à votre demande, sans enregistrer d'opposition. */
+    public function remove(CompanyContact $contact): void
+    {
+        $this->record([], [$contact]);
+    }
+
+    /** Sans `flush`. */
+    public function removeOutreach(Outreach $outreach): void
+    {
+        foreach ($this->outreachHistory->history($outreach) as $change) {
+            $this->entityManager->remove($change);
+        }
+
+        $this->entityManager->remove($outreach);
+    }
+
     /** @return int nombre de fiches effacées */
     public function opposeEmail(string $email): int
     {
@@ -99,6 +120,10 @@ final readonly class ContactPrivacy
     {
         $company = $this->companies->findOneBy(['siret' => $siret]);
         if ($company !== null) {
+            foreach ($this->outreaches->ofCompany($company) as $outreach) {
+                $this->removeOutreach($outreach);
+            }
+
             foreach ($this->contacts->ofCompany($company) as $contact) {
                 $this->entityManager->remove($contact);
             }
@@ -137,6 +162,16 @@ final readonly class ContactPrivacy
                     'updated_at' => $contact->getUpdatedAt()->format(DATE_ATOM),
                 ];
             }, $this->contacts->byEmailFingerprint(Fingerprint::email($email))),
+            'outreach' => array_merge(...array_map(
+                fn (CompanyContact $contact): array => array_map(static fn (Outreach $o): array => [
+                    'company' => $o->getCompany()->getName(),
+                    'status' => $o->getStatus()->value,
+                    'sent_at' => $o->getSentAt()?->format(DATE_ATOM),
+                    'subject' => $o->getSubject(),
+                    'body' => $o->getBody(),
+                ], $this->outreaches->toContact($contact)),
+                $this->contacts->byEmailFingerprint(Fingerprint::email($email)),
+            )),
             'company_notes' => array_map(
                 static fn (Company $company): array => ['company' => $company->getName(), 'notes' => $company->getNotes()],
                 $this->companies->withNotesContaining($email),
@@ -144,14 +179,18 @@ final readonly class ContactPrivacy
         ];
     }
 
-    /** Fiches non modifiées depuis plus de `$days` jours (30 au minimum). */
+    /** Fiches non modifiées depuis plus de `$days` jours (30 au minimum) et sans démarche déclarée envoyée. */
     public function purge(int $days, bool $dryRun, \DateTimeImmutable $now = new \DateTimeImmutable()): int
     {
         if ($days < 30) {
             throw new \InvalidArgumentException('La durée de conservation est de 30 jours au minimum.');
         }
 
-        $stale = $this->contacts->untouchedSince($now->modify(sprintf('-%d days', $days)));
+        // Un contact à qui vous avez écrit fait partie de votre historique : il ne se purge pas tout seul.
+        $stale = array_values(array_filter(
+            $this->contacts->untouchedSince($now->modify(sprintf('-%d days', $days))),
+            fn (CompanyContact $contact): bool => array_all($this->outreaches->toContact($contact), static fn (Outreach $o): bool => $o->isDraft()),
+        ));
 
         return $dryRun ? count($stale) : $this->record([], $stale);
     }
@@ -178,6 +217,15 @@ final readonly class ContactPrivacy
         }
 
         foreach ($contacts as $contact) {
+            // Un brouillon destiné à cette personne ne doit plus exister ; un courrier déjà envoyé reste, sans lien vers elle.
+            foreach ($this->outreaches->toContact($contact) as $outreach) {
+                if ($outreach->isDraft()) {
+                    $this->removeOutreach($outreach);
+                } else {
+                    $outreach->forgetContact();
+                }
+            }
+
             $this->entityManager->remove($contact);
         }
 

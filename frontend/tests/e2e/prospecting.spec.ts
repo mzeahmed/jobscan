@@ -170,3 +170,95 @@ test.describe('contacts', () => {
     await expect(page.getByText('Aucun contact enregistré.')).toBeVisible();
   });
 });
+
+test.describe('démarches', () => {
+  const contact = (email: string) => ({
+    id: 1,
+    first_name: null,
+    last_name: null,
+    role: null,
+    email,
+    linkedin_url: null
+  });
+  const draft = {id: 1, companyId: 1, role: 'Développeur', contactId: 1, subject: 'Mon objet', body: 'Mon message'};
+
+  const openDraft = (page: Page, email = 'camille@exemple.fr') =>
+    open(page, '/outreach/1', {
+      companies: [makeCompany(1, {name: 'Alpha', contacts: [contact(email)]})],
+      outreach: [{...draft, status: 'draft'}]
+    });
+
+  test('on prépare un brouillon depuis la fiche, avec une accroche proposée à la demande', async ({page}) => {
+    const api = await open(page, '/companies/1', {companies: [makeCompany(1, {name: 'Alpha'})]});
+    const form = page.getByRole('form', {name: 'Nouvelle démarche'});
+
+    await expect(form.getByRole('button', {name: 'Proposer une accroche (LLM)'})).toBeDisabled();
+    await form.getByLabel('Poste visé').fill('Développeur');
+    await form.getByRole('button', {name: 'Proposer une accroche (LLM)'}).click();
+    await expect(form.getByLabel('Accroche (facultative)')).toHaveValue('Votre activité rejoint mon travail.');
+    await form.getByRole('button', {name: 'Préparer le brouillon'}).click();
+
+    await expect(page).toHaveURL(/\/outreach\/1$/);
+    await expect(page.getByLabel('Objet', {exact: true})).toHaveValue('Candidature Développeur');
+    expect(api.prospecting.outreachWrites.at(-1)).toEqual({
+      role: 'Développeur',
+      contact_id: null,
+      hook: 'Votre activité rejoint mon travail.'
+    });
+  });
+
+  test('rien ne se copie ni ne se déclare tant que le texte n’est pas enregistré', async ({page, context}) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openDraft(page);
+    const mail = page.getByRole('link', {name: 'Ouvrir dans ma messagerie'});
+
+    await expect(mail).toHaveAttribute('href', 'mailto:camille@exemple.fr?subject=Mon%20objet&body=Mon%20message');
+    await page.getByLabel('Corps du message').fill('Texte modifié');
+
+    await expect(page.getByRole('button', {name: 'Je l’ai envoyé'})).toBeDisabled();
+    await expect(page.getByRole('button', {name: 'Copier le message'})).toBeDisabled();
+    await expect(mail).toHaveCount(0);
+
+    await page.getByRole('button', {name: 'Enregistrer le message'}).click();
+    await page.getByRole('button', {name: 'Copier le message'}).click();
+
+    await expect(page.getByText('Message copié.')).toBeVisible();
+    expect(await page.evaluate('navigator.clipboard.readText()')).toBe('Texte modifié');
+  });
+
+  test('une adresse à vérifier demande confirmation, une adresse inutilisable bloque le lien', async ({page}) => {
+    await openDraft(page, 'contact@exemple.fr');
+    const mail = page.getByRole('link', {name: 'Ouvrir dans ma messagerie'});
+
+    await expect(mail).toHaveCount(0);
+    await page.getByLabel('J’ai vérifié cette adresse').check();
+    await expect(mail).toBeVisible();
+  });
+
+  test('déclarer l’envoi fige le message et propose les suites possibles', async ({page}) => {
+    const api = await openDraft(page);
+
+    await page.getByRole('button', {name: 'Je l’ai envoyé'}).click();
+
+    await expect(page.getByLabel('Corps du message')).toHaveCount(0);
+    await expect(page.getByRole('region', {name: 'Message'})).toContainText('Mon message');
+    await expect(page.getByRole('button', {name: 'Effacer le brouillon'})).toHaveCount(0);
+    expect(api.prospecting.outreachWrites[0]).toEqual({status: 'applied'});
+
+    await page.getByLabel('Nouveau statut').selectOption('interview');
+    await page.getByRole('button', {name: 'Consigner'}).click();
+    await expect(page.getByText('Cette démarche est terminée.')).toBeVisible();
+  });
+
+  test('un brouillon s’efface après confirmation, et les démarches se retrouvent dans la liste', async ({page}) => {
+    const api = await openDraft(page);
+    await nav(page).getByRole('link', {name: 'Entreprises'}).click();
+    await page.getByRole('link', {name: 'Alpha — Développeur'}).click();
+
+    await page.getByRole('button', {name: 'Effacer le brouillon'}).click();
+    await page.getByRole('button', {name: 'Confirmer'}).click();
+
+    await expect(page).toHaveURL(/\/companies\/1$/);
+    expect(api.prospecting.outreach).toHaveLength(0);
+  });
+});

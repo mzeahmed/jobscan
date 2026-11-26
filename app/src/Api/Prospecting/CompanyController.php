@@ -9,6 +9,7 @@ use App\Api\Shared\SafeUrl;
 use App\Api\Shared\JsonBody;
 use App\Prospecting\CompanyStatus;
 use App\Repository\CompanyRepository;
+use App\Repository\OutreachRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Api\Shared\InvalidInputException;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +26,7 @@ final class CompanyController extends AbstractProspectingController
         private readonly CompanyRepository $companies,
         private readonly EntityManagerInterface $entityManager,
         private readonly Presenter $presenter,
+        private readonly OutreachRepository $outreaches,
     ) {
     }
 
@@ -103,7 +105,7 @@ final class CompanyController extends AbstractProspectingController
     private function company(Company $company, ?string $message = null): JsonResponse
     {
         return $this->success(
-            ['company' => [...Presenter::detail($company), 'contacts' => $this->presenter->contacts($company)], ...($message === null ? [] : ['message' => $message])],
+            ['company' => [...Presenter::detail($company), 'contacts' => $this->presenter->contacts($company), 'outreach' => array_map($this->presenter->outreachSummary(...), $this->outreaches->ofCompany($company))], ...($message === null ? [] : ['message' => $message])],
             headers: ['Cache-Control' => 'no-store'],
         );
     }
