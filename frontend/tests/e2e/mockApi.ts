@@ -83,6 +83,9 @@ export async function mockApi(
       listQueries: [],
       patches: [],
       scans: 0,
+      contactPosts: [],
+      officerCalls: 0,
+      oppositions: 0,
       ...prospecting
     },
     ...rest

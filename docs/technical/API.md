@@ -56,6 +56,10 @@ Toute réponse JSON de `/api/v1/*` est dans la même enveloppe :
 | `GET /api/v1/prospecting` | `{enabled, sirene_key, search, settings_error}` : le module est-il actif et prêt ? Répond aussi désactivé ; toutes les autres routes de prospection répondent alors `404`. |
 | `GET /api/v1/prospecting/companies` | `{items, pagination, communes, naf_codes}` (25 par page). Paramètres : `q`, `commune`, `naf`, `nature` (`company`\|`town_hall`\|`association`), `status` (`to_contact`\|`ready`\|`out_of_scope`), `sort` (`name`\|`recent`), `page`. Valeur invalide : `422`. |
 | `GET`, `PATCH /api/v1/prospecting/companies/{id}` | Fiche. Seuls `status`, `website` (http/https) et `notes` se modifient ; champ inconnu : `422` et rien n'est enregistré. Les données Sirene sont en lecture seule. |
+| `POST /api/v1/prospecting/companies/{id}/contacts` | `{first_name?, last_name?, role?, email?, linkedin_url?, source?}` (`manual` ou `recherche_entreprises`) ; au moins un nom ou une adresse. `201` avec la liste à jour ; saisie invalide, doublon ou personne opposée : `422`. |
+| `PATCH`, `DELETE …/contacts/{contact}` | Modification partielle, ou effacement. |
+| `POST …/contacts/{contact}/opposition` | « Ne plus solliciter » : efface la fiche (et celles de la même adresse) et interdit de la recréer. |
+| `GET /api/v1/prospecting/companies/{id}/officers` | Dirigeants personnes physiques publiés au registre (seul le SIREN est envoyé). Rien n'est enregistré. `502` si le registre ne répond pas. |
 | `POST /api/v1/prospecting/runs` | `{"type":"scan"}` : met un scan en attente (`202`). `409` si un scan est déjà en attente ou en cours. |
 | `GET /api/v1/prospecting/runs[/{id}]` | Les cinq dernières tâches, ou une seule : état, progression, résultat, erreur lisible. |
 | `GET /health/ready` | Sonde de **disponibilité** : la base répond (`200`), sinon `503`. Publique, sans enveloppe, un booléen par dépendance, jamais le détail d'une panne. |

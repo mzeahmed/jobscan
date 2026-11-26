@@ -14,6 +14,7 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 
 #### Added
 
+- Prospection, lot 2 : contacts d'une entreprise (saisie, ou dirigeants publiés choisis un par un), qualité d'adresse, « ne plus solliciter », commande `app:prospecting:privacy` (export, effacement, opposition, purge, oubli d'un établissement). Tables `company_contact` et `contact_opposition`, migration non destructive. Non essayé sur la vraie API. 4 tests Playwright.
 - Prospection, lot 1 : scan Sirene (`app:prospecting:scan` ou bouton de l'écran), entreprises dédupliquées par SIRET (table `company`, migration non destructive), routes `/api/v1/prospecting/*`, écrans Entreprises (liste filtrable et fiche). Réglage `INSEE_TOKEN`. Non essayé sur la vraie API. 5 tests Playwright.
 - Prospection, lot 0 (désactivée par défaut, `PROSPECTING_ENABLED`) : réglages locaux `prospecting.yaml` (`app:prospecting:init|validate`), file de tâches `prospecting_run` exécutée par `app:prospecting:work` (crontab, `make prospecting-work`). Migration non destructive.
 

@@ -61,15 +61,100 @@ test.describe('prospection', () => {
 
     await page.getByLabel('Statut').selectOption('ready');
     await page.getByLabel('Notes').fill('À rappeler');
-    await page.getByRole('button', {name: 'Enregistrer'}).click();
+    await page.getByRole('button', {name: 'Enregistrer', exact: true}).click();
 
     await expect(page.getByText('Fiche enregistrée.')).toBeVisible();
     expect(api.prospecting.patches[0]).toEqual({status: 'ready', website: null, notes: 'À rappeler'});
 
     await page.getByLabel('Site web').fill('ftp://exemple.test');
-    await page.getByRole('button', {name: 'Enregistrer'}).click();
+    await page.getByRole('button', {name: 'Enregistrer', exact: true}).click();
 
     await expect(page.getByText('Adresse http(s) attendue.')).toBeVisible();
     await expect(page.getByLabel('Site web')).toHaveValue('ftp://exemple.test');
+  });
+});
+
+test.describe('contacts', () => {
+  const contact = {id: 1, first_name: 'Alex', last_name: 'Martin', role: 'DRH', email: 'contact@exemple.fr'};
+
+  async function openCompany(page: Page, contacts: unknown[] = []) {
+    return open(page, '/companies/1', {
+      companies: [makeCompany(1, {contacts: contacts as never})]
+    });
+  }
+
+  test('les dirigeants ne sont cherchés et enregistrés qu’à la demande', async ({page}) => {
+    const api = await openCompany(page);
+
+    await expect(page.getByText(/envoie uniquement le SIREN/)).toBeVisible();
+    expect(api.prospecting.officerCalls).toBe(0);
+
+    await page.getByRole('button', {name: 'Chercher les dirigeants'}).click();
+    const officer = page.getByRole('listitem', {name: 'Camille Dupont'});
+    await expect(officer).toContainText('Président');
+    expect(api.prospecting.contactPosts).toHaveLength(0);
+
+    await officer.getByRole('button', {name: 'Ajouter'}).click();
+
+    await expect(page.getByText(/Source : Recherche d’Entreprises/)).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Déjà ajouté'})).toBeDisabled();
+    expect(api.prospecting.contactPosts[0]).toEqual({
+      first_name: 'Camille',
+      last_name: 'Dupont',
+      role: 'Président',
+      source: 'recherche_entreprises'
+    });
+  });
+
+  test('une saisie refusée est signalée sous le champ et conservée', async ({page}) => {
+    await openCompany(page);
+    const form = page.getByRole('form', {name: 'Nouveau contact'});
+
+    await form.getByLabel('Adresse email').fill('opposee@exemple.fr');
+    await form.getByRole('button', {name: 'Ajouter'}).click();
+
+    await expect(form.getByText('Cette personne s’est opposée.')).toBeVisible();
+    await expect(form.getByLabel('Adresse email')).toHaveValue('opposee@exemple.fr');
+
+    await form.getByLabel('Adresse email').fill('libre@exemple.fr');
+    await form.getByRole('button', {name: 'Ajouter'}).click();
+
+    await expect(page.getByRole('listitem', {name: 'libre@exemple.fr'})).toBeVisible();
+    await expect(form.getByLabel('Adresse email')).toHaveValue('');
+  });
+
+  test('la qualité de l’adresse s’affiche ; « ne plus solliciter » demande confirmation', async ({page}) => {
+    const api = await openCompany(page, [{...contact, linkedin_url: null}]);
+    const item = page.getByRole('listitem', {name: 'Alex Martin'});
+
+    await expect(item).toContainText('À vérifier : adresse générique');
+
+    await item.getByRole('button', {name: 'Ne plus solliciter'}).click();
+    await expect(item.getByText(/C’est définitif/)).toBeVisible();
+    await item.getByRole('button', {name: 'Annuler'}).click();
+    expect(api.prospecting.oppositions).toBe(0);
+
+    await item.getByRole('button', {name: 'Ne plus solliciter'}).click();
+    await item.getByRole('button', {name: 'Confirmer'}).click();
+
+    await expect(page.getByText('Aucun contact enregistré.')).toBeVisible();
+    expect(api.prospecting.oppositions).toBe(1);
+  });
+
+  test('un contact se modifie puis s’efface après confirmation', async ({page}) => {
+    await openCompany(page, [{...contact, linkedin_url: null}]);
+
+    await page.getByRole('button', {name: 'Modifier'}).click();
+    const edit = page.getByRole('form', {name: 'Modifier Alex Martin'});
+    await edit.getByLabel('Fonction').fill('Directeur technique');
+    await edit.getByRole('button', {name: 'Enregistrer le contact'}).click();
+
+    const item = page.getByRole('listitem', {name: 'Alex Martin'});
+    await expect(item).toContainText('Directeur technique');
+
+    await item.getByRole('button', {name: 'Effacer'}).click();
+    await item.getByRole('button', {name: 'Confirmer'}).click();
+
+    await expect(page.getByText('Aucun contact enregistré.')).toBeVisible();
   });
 });

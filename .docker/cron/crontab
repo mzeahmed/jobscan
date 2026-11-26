@@ -26,3 +26,6 @@
 # Purge : volontairement désactivée. Elle épargne les offres suivies, sauvegardées, ignorées ou archivées,
 # mais supprime les autres : à activer en connaissance de cause.
 # 0 4 * * 0   flock -n /tmp/purge.lock php /app/bin/console app:jobs:purge --older-than=60d --no-interaction
+
+# Contacts de prospection inchangés depuis un an : désactivé par défaut, à activer pour tenir une durée de conservation.
+# 0 4 * * 1    flock -n /tmp/prospecting-purge.lock php /app/bin/console app:prospecting:privacy purge --days=365 --force --no-interaction

@@ -18,3 +18,33 @@
 .js-company-data dd {
   overflow-wrap: anywhere;
 }
+
+.js-contact-list {
+  display: grid;
+  gap: var(--sp-3);
+  list-style: none;
+}
+
+.js-contact {
+  display: grid;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--c-border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.js-officer {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.js-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.js-contact-heading {
+  font-size: 14px;
+}

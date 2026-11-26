@@ -1,4 +1,5 @@
 import type {Pagination} from '@/modules/Jobs/domain/job.ts';
+import type {Contact} from '@/modules/Prospecting/domain/contact.ts';
 
 export interface Choice {
   value: string;
@@ -33,6 +34,7 @@ export interface CompanyDetail extends CompanySummary {
   created_at: string;
   updated_at: string;
   statuses: Choice[];
+  contacts: Contact[];
 }
 
 export interface CompaniesPage {

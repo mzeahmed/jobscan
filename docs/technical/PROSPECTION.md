@@ -1,6 +1,6 @@
 # Plan : module Prospection (candidature spontanée)
 
-> **Statut : lots 0 et 1 livrés** (socle et entreprises, voir [Utiliser le module](#utiliser-le-module)) ; lots 2 à 5 non développés. Le scan n'a **pas encore été essayé sur la vraie API Sirene**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
+> **Statut : lots 0 à 2 livrés** (socle, entreprises, contacts ; voir [Utiliser le module](#utiliser-le-module)) ; lots 3 à 5 non développés. Ni le scan ni la recherche des dirigeants n'ont **encore été essayés sur les vraies API**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
 
 ## 1. Objectif
 
@@ -45,10 +45,10 @@ Le module est **désactivé par défaut** (`PROSPECTING_ENABLED`) : sans lui, Jo
 | Table | Contenu principal |
 |---|---|
 | `company` | SIRET (unique), SIREN, dénomination, adresse, commune, tranche d'effectif, NAF, nature (entreprise, mairie, association), siège, coordonnées, site, statut de prospection, score et ses raisons, notes, source, dates |
-| `company_contact` | entreprise, prénom, nom, fonction, email, profil LinkedIn, source, date de collecte, fiabilité (`ok`, `warn`, `bad`) et motif |
+| `company_contact` | entreprise, prénom, nom, fonction, email (et son empreinte), profil LinkedIn, source, date de collecte. La fiabilité (`ok`, `warn`, `bad`) est **recalculée à l'affichage**, pas stockée |
 | `outreach` | entreprise, contact (facultatif), poste visé, objet, corps, version de CV, canal, statut, date d'envoi **déclarée**, date de relance, réponse, notes |
 | `outreach_status_change` | historique daté des statuts |
-| `contact_opposition` | empreinte de l'adresse qui ne doit plus être sollicitée, date |
+| `contact_opposition` | empreinte (adresse, personne dans une entreprise, ou SIRET) à ne plus solliciter ni réimporter, date |
 | `prospecting_run` | type de tâche, paramètres, état (`queued`, `running`, `done`, `failed`), progression, résultat, erreur |
 
 Choix à noter :
@@ -131,10 +131,10 @@ Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-c
 
 **Fini quand :** un scan crée des entreprises dédupliquées par SIRET, le relancer n'ajoute pas de doublon, et une erreur de l'API est lisible à l'écran.
 
-### Lot 2 — Contacts
+### Lot 2 — Contacts ✅ (SerpAPI et Hunter reportés)
 
 - Table `company_contact` et `contact_opposition`, saisie manuelle, `EmailQualityAssessor`.
-- Dirigeant par l'API Recherche d'Entreprises ; puis, en option, SerpAPI et Hunter.
+- Dirigeants par l'API Recherche d'Entreprises, choisis un par un. SerpAPI et Hunter : reportés.
 - `app:prospecting:privacy` (export, effacement, purge, opposition).
 
 **Fini quand :** un contact effacé disparaît partout, une adresse opposée ne peut plus être ni ajoutée ni utilisée.
@@ -179,8 +179,31 @@ L'écran **Entreprises** apparaît dans le menu. Son bouton met un scan en atten
 
 - Un scan ajoute les établissements **nouveaux** (identité : SIRET). Un établissement déjà connu n'est ni dupliqué ni mis à jour : votre statut, votre site et vos notes ne sont jamais écrasés, mais les données Sirene ne sont pas rafraîchies.
 - Les établissements fermés ou non diffusibles sont écartés. Une information absente de Sirene reste « Inconnu ».
-- Un **entrepreneur individuel** a pour nom celui de la personne : c'est une donnée personnelle. L'effacement et l'opposition arrivent au lot 2.
+- Un **entrepreneur individuel** a pour nom celui de la personne : c'est une donnée personnelle. `forget-company` l'efface (voir ci-dessous).
 - La saisie manuelle d'une entreprise n'est pas encore proposée.
+
+### Contacts et droits des personnes
+
+Sur la fiche d'une entreprise : saisie d'un contact, ou **Chercher les dirigeants** (seul le SIREN est envoyé à `recherche-entreprises.api.gouv.fr` ; vous choisissez qui enregistrer). Chaque adresse est appréciée sur sa forme et le site de l'entreprise, sans rien vérifier à distance : « adresse utilisable » ne prouve pas qu'elle existe.
+
+- **Effacer** retire la fiche ; elle peut être saisie de nouveau.
+- **Ne plus solliciter** efface et enregistre une opposition : ni l'adresse (casse et suffixe `+…` ignorés), ni la même personne dans la même entreprise ne pourront être ajoutées.
+
+```bash
+php bin/console app:prospecting:privacy export personne@exemple.fr    # accès (JSON), notes citant l'adresse comprises
+php bin/console app:prospecting:privacy erase personne@exemple.fr     # effacement
+php bin/console app:prospecting:privacy oppose personne@exemple.fr    # opposition et effacement
+php bin/console app:prospecting:privacy purge --days=365 --dry-run    # conservation (30 jours au minimum)
+php bin/console app:prospecting:privacy forget-company 12345678900012 # établissement et contacts, jamais réimporté
+```
+
+Ces commandes demandent confirmation (`--force` pour l'automatisation) et fonctionnent même module désactivé. La purge n'est **pas planifiée** par défaut (ligne commentée dans le crontab).
+
+Limites :
+- L'opposition ne garde qu'une empreinte, sans sel secret : qui détient la base peut vérifier si une adresse précise y figure.
+- Les **notes** d'entreprise sont votre texte libre : elles ne sont pas effacées automatiquement. `export` les signale.
+- Une faute de frappe ou une autre adresse de la même personne n'est pas reconnue.
+- Les **sauvegardes** de la base conservent les données effacées jusqu'à leur remplacement.
 
 ## 6. Ce que « sans envoi » change pour les réponses
 
@@ -208,6 +231,6 @@ Déjà tranché : modèles dans un fichier local ; aucune donnée de Jobreach à
 
 | Question | Avant le | Proposition |
 |---|---|---|
-| SerpAPI et Hunter (services payants qui reçoivent des noms) ? | lot 2 | les reporter tant que la saisie manuelle suffit |
+| SerpAPI et Hunter (services payants qui reçoivent des noms) ? | à votre demande | reportés au lot 2 : la saisie et les dirigeants suffisent pour commencer |
 | Annuaire French Tech ? | lot 5 | seulement si vous visez ce chapitre |
 | Que devient le dépôt Jobreach ? | après le lot 4 | le conserver en lecture seule |

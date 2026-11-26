@@ -6,13 +6,47 @@ namespace App\Api\Prospecting;
 
 use App\Entity\Company;
 use App\Api\Shared\SafeUrl;
+use App\Entity\CompanyContact;
 use App\Entity\ProspectingRun;
 use App\Prospecting\CompanyStatus;
 use App\Prospecting\Sirene\SireneReference;
+use App\Repository\CompanyContactRepository;
+use App\Prospecting\Contact\EmailQualityAssessor;
 
 /** Les textes Sirene sont publiés tels quels, en texte : le front ne les interprète jamais comme du HTML. */
-final class Presenter
+final readonly class Presenter
 {
+    public function __construct(
+        private CompanyContactRepository $contacts,
+        private EmailQualityAssessor $assessor,
+    ) {
+    }
+
+    /**
+     * La qualité d'une adresse est recalculée à chaque lecture : elle suit le site de l'entreprise.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function contacts(Company $company): array
+    {
+        return array_map(function (CompanyContact $contact) use ($company): array {
+            $data = $contact->data();
+            $quality = $data->email === null ? null : $this->assessor->assess($data->email, $company->getWebsite());
+
+            return [
+                'id' => $contact->getId(),
+                'first_name' => $data->firstName,
+                'last_name' => $data->lastName,
+                'role' => $data->role,
+                'email' => $data->email,
+                'linkedin_url' => SafeUrl::http($data->linkedinUrl),
+                'email_quality' => $quality === null ? null : ['level' => $quality->level, 'note' => $quality->note],
+                'source' => $contact->getSource()->label(),
+                'collected_at' => $contact->getCreatedAt()->format(DATE_ATOM),
+            ];
+        }, $this->contacts->ofCompany($company));
+    }
+
     /** @return array<string, mixed> */
     public static function summary(Company $company): array
     {

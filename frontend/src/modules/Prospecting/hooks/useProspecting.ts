@@ -11,11 +11,13 @@ import {
 } from '@/modules/Prospecting/api/prospectingApi.ts';
 import {type CompanyFilters, type CompanyPatch, isActive} from '@/modules/Prospecting/domain/company.ts';
 
+export const companyKey = (id: number) => ['prospecting', 'company', id] as const;
+
 const keys = {
   status: ['prospecting', 'status'] as const,
   runs: ['prospecting', 'runs'] as const,
   lists: ['prospecting', 'companies'] as const,
-  detail: (id: number) => ['prospecting', 'company', id] as const
+  detail: companyKey
 };
 
 export function useProspectingStatus() {

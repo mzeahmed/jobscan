@@ -58,6 +58,15 @@ final class CompanyRepository extends ServiceEntityRepository
         return ['items' => $items, 'total' => $total, 'page' => $page];
     }
 
+    /** @return list<Company> entreprises dont les notes citent ce texte */
+    public function withNotesContaining(string $text): array
+    {
+        /** @var list<Company> */
+        return $this->createQueryBuilder('c')->where("LOWER(c.notes) LIKE :text ESCAPE '!'")
+            ->setParameter('text', '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($text)) . '%')
+            ->getQuery()->getResult();
+    }
+
     /** @return list<string> valeurs présentes d'une colonne filtrable, pour les listes de choix */
     public function distinct(string $field): array
     {

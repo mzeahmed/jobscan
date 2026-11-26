@@ -24,6 +24,7 @@ final class CompanyController extends AbstractProspectingController
     public function __construct(
         private readonly CompanyRepository $companies,
         private readonly EntityManagerInterface $entityManager,
+        private readonly Presenter $presenter,
     ) {
     }
 
@@ -102,7 +103,7 @@ final class CompanyController extends AbstractProspectingController
     private function company(Company $company, ?string $message = null): JsonResponse
     {
         return $this->success(
-            ['company' => Presenter::detail($company), ...($message === null ? [] : ['message' => $message])],
+            ['company' => [...Presenter::detail($company), 'contacts' => $this->presenter->contacts($company)], ...($message === null ? [] : ['message' => $message])],
             headers: ['Cache-Control' => 'no-store'],
         );
     }

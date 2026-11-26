@@ -9,6 +9,7 @@ use App\Repository\CompanyRepository;
 use App\Prospecting\Sirene\GeoApiClient;
 use App\Prospecting\Sirene\SireneClient;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Prospecting\Contact\ContactPrivacy;
 use App\Prospecting\Sirene\SireneException;
 use App\Prospecting\Sirene\SireneReference;
 use App\Prospecting\Sirene\EstablishmentMapper;
@@ -33,6 +34,7 @@ final readonly class ScanTask implements TaskInterface
         private EstablishmentMapper $mapper,
         private CompanyRepository $companies,
         private EntityManagerInterface $entityManager,
+        private ContactPrivacy $privacy,
     ) {
     }
 
@@ -124,7 +126,9 @@ final readonly class ScanTask implements TaskInterface
             }
         }
 
-        foreach ($this->companies->knownSirets(array_map(static fn ($item): string => $item->siret, array_values($mapped))) as $siret) {
+        $sirets = array_map(static fn ($item): string => $item->siret, array_values($mapped));
+        // Déjà connus, ou effacés à la demande de la personne : ni dupliqués, ni réimportés.
+        foreach ([...$this->companies->knownSirets($sirets), ...$this->privacy->opposedEstablishments($sirets)] as $siret) {
             unset($mapped[$siret]);
         }
 

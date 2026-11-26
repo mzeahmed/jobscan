@@ -8,6 +8,17 @@ export interface MockCompany {
   website: string | null;
   notes: string | null;
   status: string;
+  contacts: MockContact[];
+}
+
+export interface MockContact {
+  id: number;
+  first_name: string | null;
+  last_name: string | null;
+  role: string | null;
+  email: string | null;
+  linkedin_url: string | null;
+  source?: string;
 }
 
 export interface MockRun {
@@ -23,6 +34,10 @@ export interface ProspectingMock {
   listQueries: string[];
   patches: unknown[];
   scans: number;
+  /** Corps reçus par l'ajout de contact. */
+  contactPosts: unknown[];
+  officerCalls: number;
+  oppositions: number;
 }
 
 const STATUSES: Record<string, string> = {
@@ -38,6 +53,7 @@ export const makeCompany = (id: number, overrides: Partial<MockCompany> = {}): M
   website: null,
   notes: null,
   status: 'to_contact',
+  contacts: [],
   ...overrides
 });
 
@@ -49,9 +65,17 @@ const failure = (message: string, errors?: Record<string, string>) => ({
   data: {message, ...(errors ? {errors} : {})}
 });
 
+const presentContact = (contact: MockContact) => ({
+  ...contact,
+  email_quality: contact.email?.startsWith('contact@') ? {level: 'warn', note: 'adresse générique'} : null,
+  source: contact.source === 'recherche_entreprises' ? 'Recherche d’Entreprises' : 'Saisi par vous',
+  collected_at: '2026-11-20T10:00:00+00:00'
+});
+
 function present(company: MockCompany) {
   return {
     ...company,
+    contacts: company.contacts.map(presentContact),
     siret: '12345678900012',
     siren: '123456789',
     naf_code: '62.01Z',
@@ -136,6 +160,57 @@ export async function handleProspecting(
         naf_codes: ['62.01Z']
       })
     );
+  }
+
+  const contactRoute = /^\/prospecting\/companies\/(\d+)\/(contacts|officers)(?:\/(\d+))?(\/opposition)?$/.exec(path);
+
+  if (contactRoute) {
+    const [, companyId, kind, contactId, opposition] = contactRoute;
+    const owner = mock.companies.find((candidate) => candidate.id === Number(companyId));
+
+    if (!owner) {
+      return json(404, failure('Entreprise introuvable.'));
+    }
+
+    if (kind === 'officers') {
+      mock.officerCalls++;
+      const added = owner.contacts.some((contact) => contact.last_name === 'Dupont');
+
+      return json(
+        200,
+        success({items: [{first_name: 'Camille', last_name: 'Dupont', role: 'Président', already_added: added}]})
+      );
+    }
+
+    const list = () => owner.contacts.map(presentContact);
+
+    if (method === 'POST' && !contactId) {
+      const input = route.request().postDataJSON() as MockContact;
+      mock.contactPosts.push(input);
+
+      if (input.email === 'opposee@exemple.fr') {
+        return json(422, failure('Saisie refusée.', {email: 'Cette personne s’est opposée.'}));
+      }
+
+      owner.contacts.push({...input, id: owner.contacts.length + 1});
+
+      return json(201, success({contacts: list(), message: 'Contact ajouté.'}));
+    }
+
+    if (opposition) {
+      mock.oppositions++;
+    }
+
+    if (opposition || method === 'DELETE') {
+      owner.contacts = owner.contacts.filter((contact) => contact.id !== Number(contactId));
+    } else {
+      const patch = route.request().postDataJSON() as Partial<MockContact>;
+      owner.contacts = owner.contacts.map((contact) =>
+        contact.id === Number(contactId) ? {...contact, ...patch} : contact
+      );
+    }
+
+    return json(200, success({contacts: list(), message: 'Enregistré.'}));
   }
 
   const company = mock.companies.find((candidate) => path === `/prospecting/companies/${candidate.id}`);

@@ -9,6 +9,7 @@ import {SelectField} from '@/design-system/components/SelectField.tsx';
 import {Skeleton} from '@/design-system/components/Skeleton.tsx';
 import {TextField} from '@/design-system/components/TextField.tsx';
 import {NotFoundPage} from '@/layout/pages/NotFoundPage.tsx';
+import {ContactsCard} from '@/modules/Prospecting/components/ContactsCard.tsx';
 import type {CompanyDetail} from '@/modules/Prospecting/domain/company.ts';
 import {useCompany, useUpdateCompany} from '@/modules/Prospecting/hooks/useProspecting.ts';
 
@@ -39,9 +40,12 @@ function Company({id}: {id: number}) {
 
       {company && (
         <div className="js-detail-layout">
-          <Card title={t('prospecting.detail.yours')}>
-            <CompanyForm company={company} />
-          </Card>
+          <div className="js-stack">
+            <Card title={t('prospecting.detail.yours')}>
+              <CompanyForm company={company} />
+            </Card>
+            <ContactsCard companyId={company.id} contacts={company.contacts} />
+          </div>
           <Card title={t('prospecting.detail.legal')}>
             <LegalData company={company} />
           </Card>

@@ -18,6 +18,7 @@ use App\Tests\Support\SireneFixtures;
 use App\Prospecting\Sirene\GeoApiClient;
 use App\Prospecting\Sirene\SireneClient;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Prospecting\Contact\ContactPrivacy;
 use App\Repository\ProspectingRunRepository;
 use App\Prospecting\Sirene\EstablishmentMapper;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -71,6 +72,7 @@ final class ScanTaskTest extends KernelTestCase
             new EstablishmentMapper(),
             self::getContainer()->get(CompanyRepository::class),
             $this->entityManager,
+            self::getContainer()->get(ContactPrivacy::class),
         );
         $queue = self::getContainer()->get(RunQueue::class);
         $id = (int) $queue->enqueue(ScanTask::TYPE)->getId();
@@ -106,6 +108,17 @@ final class ScanTaskTest extends KernelTestCase
         self::assertSame(0, $again->getResult()['added'] ?? null);
         self::assertSame(2, $this->companies()->count([]));
         self::assertSame('à rappeler', $this->companies()->findOneBy(['siret' => '12345678900012'])?->getNotes());
+    }
+
+    public function testAForgottenEstablishmentIsNeverImportedAgain(): void
+    {
+        $this->scan();
+        self::getContainer()->get(ContactPrivacy::class)->forgetEstablishment('12345678900012');
+
+        $again = $this->scan();
+
+        self::assertSame(0, $again->getResult()['added'] ?? null);
+        self::assertNull($this->companies()->findOneBy(['siret' => '12345678900012']));
     }
 
     public function testAnApiErrorIsRecordedInReadableWords(): void
