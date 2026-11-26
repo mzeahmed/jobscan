@@ -35,9 +35,10 @@ final class ListCompaniesController extends AbstractProspectingController
         $allowed = [
             'nature' => array_column(CompanyNature::cases(), 'value'),
             'status' => array_column(CompanyStatus::cases(), 'value'),
+            'employees' => [CompanyRepository::UNKNOWN_EMPLOYEES, ...array_map(strval(...), array_keys(CompanyRepository::MINIMUM_RANGES))],
         ];
 
-        foreach (['q', 'commune', 'naf', 'nature', 'status'] as $name) {
+        foreach (['q', 'commune', 'naf', 'nature', 'status', 'employees'] as $name) {
             $value = trim((string) $request->query->get($name, ''));
             $filters[$name] = $value === '' ? null : $value;
 

@@ -14,6 +14,7 @@ import {
   type CompanyFilters,
   companyFiltersToParams,
   defaultCompanyFilters,
+  employeeValues,
   natureValues,
   parseCompanyFilters,
   statusValues
@@ -26,7 +27,7 @@ export function CompaniesPage() {
   const filters = useMemo(() => parseCompanyFilters(searchParams), [searchParams]);
   const status = useProspectingStatus();
   const companies = useCompanies(filters, status.data?.enabled === true);
-  const filtered = ['q', 'commune', 'naf', 'nature', 'status'].some((name) => searchParams.has(name));
+  const filtered = ['q', 'commune', 'naf', 'nature', 'status', 'employees'].some((name) => searchParams.has(name));
   const all = {value: '', label: t('prospecting.filters.all')};
 
   const apply = (next: CompanyFilters) => setSearchParams(companyFiltersToParams(next));
@@ -100,6 +101,12 @@ export function CompaniesPage() {
             label={t('prospecting.filters.nature')}
             defaultValue={filters.nature}
             options={[all, ...natureValues.map((value) => ({value, label: t(`prospecting.nature.${value}`)}))]}
+          />
+          <SelectField
+            name="employees"
+            label={t('prospecting.filters.employees')}
+            defaultValue={filters.employees}
+            options={[all, ...employeeValues.map((value) => ({value, label: t(`prospecting.employees.${value}`)}))]}
           />
           <SelectField
             name="status"

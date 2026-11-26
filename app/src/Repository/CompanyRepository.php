@@ -13,6 +13,11 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 /** @extends ServiceEntityRepository<Company> */
 final class CompanyRepository extends ServiceEntityRepository
 {
+    public const string UNKNOWN_EMPLOYEES = 'unknown';
+
+    /** Effectif minimal demandé → première tranche INSEE qui le garantit. */
+    public const array MINIMUM_RANGES = [3 => '02', 10 => '11', 50 => '21', 250 => '32'];
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Company::class);
@@ -35,7 +40,7 @@ final class CompanyRepository extends ServiceEntityRepository
     }
 
     /**
-     * @param array{q?: ?string, commune?: ?string, naf?: ?string, nature?: ?string, status?: ?string} $filters
+     * @param array{q?: ?string, commune?: ?string, naf?: ?string, nature?: ?string, status?: ?string, employees?: ?string} $filters
      *
      * @return array{items: list<Company>, total: int, page: int}
      */
@@ -77,7 +82,7 @@ final class CompanyRepository extends ServiceEntityRepository
             ->orderBy('c.' . $field, 'ASC')->getQuery()->getSingleColumnResult();
     }
 
-    /** @param array{q?: ?string, commune?: ?string, naf?: ?string, nature?: ?string, status?: ?string} $filters */
+    /** @param array{q?: ?string, commune?: ?string, naf?: ?string, nature?: ?string, status?: ?string, employees?: ?string} $filters */
     private function filtered(array $filters): QueryBuilder
     {
         $query = $this->createQueryBuilder('c');
@@ -91,6 +96,14 @@ final class CompanyRepository extends ServiceEntityRepository
             if (($filters[$filter] ?? null) !== null) {
                 $query->andWhere(sprintf('c.%s = :%s', $field, $filter))->setParameter($filter, $filters[$filter]);
             }
+        }
+
+        $employees = $filters['employees'] ?? null;
+        if ($employees === self::UNKNOWN_EMPLOYEES) {
+            $query->andWhere('c.employeeRange IS NULL');
+        } elseif ($employees !== null) {
+            // Les codes de tranche INSEE se comparent dans l'ordre. Un effectif inconnu ne satisfait aucun minimum.
+            $query->andWhere('c.employeeRange >= :range')->setParameter('range', self::MINIMUM_RANGES[(int) $employees]);
         }
 
         return $query;

@@ -38,11 +38,19 @@ export const fr = {
       naf: 'Code NAF',
       nature: 'Nature',
       status: 'Statut',
+      employees: 'Effectif de l’entreprise',
       sort: 'Tri',
       sortName: 'Par nom',
       sortRecent: 'Ajoutées récemment',
       apply: 'Filtrer',
       reset: 'Réinitialiser'
+    },
+    employees: {
+      3: '3 salariés ou plus',
+      10: '10 salariés ou plus',
+      50: '50 salariés ou plus',
+      250: '250 salariés ou plus',
+      unknown: 'Inconnu'
     },
     nature: {company: 'Entreprise', town_hall: 'Mairie', association: 'Association'},
     status: {to_contact: 'À étudier', ready: 'À contacter', out_of_scope: 'Hors périmètre'},

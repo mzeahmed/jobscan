@@ -85,6 +85,28 @@ final class ProspectingApiTest extends WebTestCaseBase
         self::assertSame(['status', 'sort'], array_keys($this->json()['data']['errors']));
     }
 
+    public function testTheEmployeeFilterNeverCountsAnUnknownSizeAsLargeEnough(): void
+    {
+        $this->enable();
+        foreach (['Inconnu' => null, 'Micro' => '01', 'Petite' => '03', 'Moyenne' => '12', 'Grande' => '41'] as $name => $range) {
+            $siret = str_pad((string) crc32($name), 14, '0', STR_PAD_LEFT);
+            $this->entityManager->persist(new Company($siret, substr($siret, 0, 9), $name, CompanyNature::Company, new \DateTimeImmutable(), employeeRange: $range));
+        }
+
+        $this->entityManager->flush();
+        $names = function (string $employees): array {
+            self::assertSame(200, $this->send('GET', '/companies?employees=' . $employees));
+
+            return array_column($this->json()['data']['items'], 'name');
+        };
+
+        self::assertSame(['Grande', 'Moyenne', 'Petite'], $names('3'));
+        self::assertSame(['Grande', 'Moyenne'], $names('10'));
+        self::assertSame(['Grande'], $names('250'));
+        self::assertSame(['Inconnu'], $names('unknown'));
+        self::assertSame(422, $this->send('GET', '/companies?employees=7'));
+    }
+
     public function testOnlyYourOwnFieldsCanBeChanged(): void
     {
         $this->enable();

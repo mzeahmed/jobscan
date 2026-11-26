@@ -34,6 +34,18 @@ test.describe('prospection', () => {
     expect(api.prospecting.listQueries.at(-1)).toBe('q=alp');
   });
 
+  test('filtre par effectif, et le garde dans l’adresse', async ({page}) => {
+    const api = await open(page, '/companies', {companies: [makeCompany(1)]});
+
+    await page.getByLabel('Effectif de l’entreprise').selectOption('10');
+    await page.getByRole('button', {name: 'Filtrer'}).click();
+
+    await expect(page).toHaveURL(/employees=10/);
+    await expect.poll(() => api.prospecting.listQueries.at(-1)).toBe('employees=10');
+    await page.reload();
+    await expect(page.getByLabel('Effectif de l’entreprise')).toHaveValue('10');
+  });
+
   test('lance un scan, puis affiche l’erreur de l’API en clair', async ({page}) => {
     const api = await open(page, '/companies');
 

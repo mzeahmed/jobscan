@@ -18,7 +18,7 @@ use App\Prospecting\Config\ProspectingSettingsLoader;
 
 /**
  * Scan Sirene : les communes du rayon, puis les établissements actifs par lots (codes NAF, mairies, associations
- * employeuses). Chaque page est enregistrée aussitôt ; un SIRET déjà connu n'est ni dupliqué ni modifié.
+ * employeuses). D'une commune, seul le siège est gardé. Chaque page est enregistrée aussitôt ; un SIRET déjà connu n'est ni dupliqué ni modifié.
  */
 final readonly class ScanTask implements TaskInterface
 {
@@ -121,7 +121,8 @@ final readonly class ScanTask implements TaskInterface
         $mapped = [];
         foreach ($page as $establishment) {
             $item = $this->mapper->map($establishment, $communes, $nature);
-            if ($item !== null) {
+            // Une commune a des dizaines d'établissements (écoles, crèches, cimetières) : seul son siège, la mairie, compte.
+            if ($item !== null && ($item->nature !== CompanyNature::TownHall || $item->headquarters)) {
                 $mapped[$item->siret] = $item;
             }
         }

@@ -110,6 +110,25 @@ final class ScanTaskTest extends KernelTestCase
         self::assertSame('à rappeler', $this->companies()->findOneBy(['siret' => '12345678900012'])?->getNotes());
     }
 
+    public function testOnlyTheHeadOfficeOfACommuneIsKept(): void
+    {
+        $commune = static function (string $siret, bool $headquarters): array {
+            $record = SireneFixtures::establishment($siret, 'COMMUNE DE TEST');
+            $record['uniteLegale']['categorieJuridiqueUniteLegale'] = '7210';
+            $record['etablissementSiege'] = $headquarters;
+
+            return $record;
+        };
+
+        $run = $this->scan(new MockResponse((string) json_encode(['header' => ['total' => 2], 'etablissements' => [
+            $commune('21130055300016', true),
+            $commune('21130055300024', false),
+        ]])));
+
+        self::assertSame(1, $run->getResult()['added'] ?? null);
+        self::assertSame(['21130055300016'], array_map(static fn (Company $c): string => $c->getSiret(), $this->companies()->findAll()));
+    }
+
     public function testAForgottenEstablishmentIsNeverImportedAgain(): void
     {
         $this->scan();

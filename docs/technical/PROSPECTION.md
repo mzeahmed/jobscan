@@ -178,6 +178,8 @@ php bin/console app:prospecting:scan           # scan immédiat, en ligne de com
 L'écran **Entreprises** apparaît dans le menu. Son bouton met un scan en attente : en production, le service `cron` le lance dans la minute ; en développement, lancez `make prospecting-work`.
 
 - Un scan ajoute les établissements **nouveaux** (identité : SIRET). Un établissement déjà connu n'est ni dupliqué ni mis à jour : votre statut, votre site et vos notes ne sont jamais écrasés, mais les données Sirene ne sont pas rafraîchies.
+- D'une commune, seul le **siège** (la mairie) est gardé : ses écoles, crèches ou cimetières sont écartés.
+- L'effectif est celui de l'**entreprise** entière (tranche INSEE), pas de l'établissement ; il est souvent non renseigné.
 - Les établissements fermés ou non diffusibles sont écartés. Une information absente de Sirene reste « Inconnu ».
 - Un **entrepreneur individuel** a pour nom celui de la personne : c'est une donnée personnelle. `forget-company` l'efface (voir ci-dessous).
 - La saisie manuelle d'une entreprise n'est pas encore proposée.

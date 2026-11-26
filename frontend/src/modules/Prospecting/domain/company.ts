@@ -8,6 +8,8 @@ export interface Choice {
 
 export const natureValues = ['company', 'town_hall', 'association'] as const;
 export const statusValues = ['to_contact', 'ready', 'out_of_scope'] as const;
+/** Effectif minimal, ou `unknown` : mêmes valeurs que le paramètre `employees` de l'API. */
+export const employeeValues = ['3', '10', '50', '250', 'unknown'] as const;
 
 /** Établissement tel que l'API le publie (`docs/technical/PROSPECTION.md`). Une valeur inconnue est `null`. */
 export interface CompanySummary {
@@ -78,6 +80,7 @@ export interface CompanyFilters {
   naf: string;
   nature: string;
   status: string;
+  employees: string;
   sort: 'name' | 'recent';
   page: number;
 }
@@ -88,6 +91,7 @@ export const defaultCompanyFilters: CompanyFilters = {
   naf: '',
   nature: '',
   status: '',
+  employees: '',
   sort: 'name',
   page: 1
 };
@@ -105,6 +109,7 @@ export function parseCompanyFilters(params: URLSearchParams): CompanyFilters {
     naf: text('naf'),
     nature: oneOf(text('nature'), natureValues),
     status: oneOf(text('status'), statusValues),
+    employees: oneOf(text('employees'), employeeValues),
     sort: params.get('sort') === 'recent' ? 'recent' : 'name',
     page: Number.isInteger(page) && page >= 1 && page <= 100000 ? page : 1
   };
@@ -113,7 +118,7 @@ export function parseCompanyFilters(params: URLSearchParams): CompanyFilters {
 export function companyFiltersToParams(filters: CompanyFilters): URLSearchParams {
   const params = new URLSearchParams();
 
-  for (const name of ['q', 'commune', 'naf', 'nature', 'status'] as const) {
+  for (const name of ['q', 'commune', 'naf', 'nature', 'status', 'employees'] as const) {
     if (filters[name] !== '') {
       params.set(name, filters[name]);
     }
