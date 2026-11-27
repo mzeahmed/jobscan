@@ -173,7 +173,8 @@ final class EmailJobProvider implements JobProviderInterface, IngestionAwareProv
         $this->pending = [];
     }
 
-    private function parserFor(EmailMessage $email): ?EmailParserInterface
+    /** Le parser qui traitera cet email ; `null` si l'expéditeur n'est reconnu par aucun. */
+    public function parserFor(EmailMessage $email): ?EmailParserInterface
     {
         $parsers = [...$this->parsers];
         // Le parser générique, opt-in, passe toujours en dernier.

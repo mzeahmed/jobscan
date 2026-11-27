@@ -90,6 +90,15 @@ vous y avez mis `linkedin.com` ou `indeed.com` pour éviter leur collecte par Se
 
 ## Validation sur de vrais emails
 
+Sans boîte ni mot de passe : enregistrez quelques alertes en fichiers `.eml` (Gmail : *Afficher l'original* puis *Télécharger l'original* ; Outlook : menu du message puis *Télécharger*), dans un dossier **hors du dépôt**, et :
+
+```bash
+make email-inspect FILES=~/alertes
+make email-inspect FILES=~/alertes ARGS=--links    # ajoute la forme des liens
+```
+
+La commande montre la plateforme reconnue, les titres et les URL canoniques, sans rien enregistrer ni suivre de lien. Si rien n'est extrait, elle affiche la **forme** des liens (identifiants et paramètres masqués), qui suffit à corriger le parser. Supprimez ensuite ces fichiers : ils contiennent vos données.
+
 Pour chaque plateforme : transférez un vrai email d'alerte (anonymisé) vers la boîte dédiée ou ajoutez-le en fixture, puis vérifiez que
 les offres, titres et URLs extraits sont corrects et que les liens de suivi sont bien reconnus. Lancez d'abord
 `php bin/console app:jobs:run --dry-run --provider=email` : le dry-run n'enregistre rien et ne marque aucun email.
