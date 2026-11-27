@@ -32,10 +32,16 @@ final readonly class ProspectingModule
     /** @return ProspectingRun|null null : un scan est déjà en attente ou en cours */
     public function startScan(): ?ProspectingRun
     {
-        if ($this->runs->hasActive(ScanTask::TYPE)) {
-            return null;
-        }
+        return $this->start(ScanTask::TYPE);
+    }
 
-        return $this->queue->enqueue(ScanTask::TYPE);
+    /**
+     * @param array<string, mixed> $parameters
+     *
+     * @return ProspectingRun|null null : une tâche de ce type est déjà en attente ou en cours
+     */
+    public function start(string $type, array $parameters = []): ?ProspectingRun
+    {
+        return $this->runs->hasActive($type) ? null : $this->queue->enqueue($type, $parameters);
     }
 }

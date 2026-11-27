@@ -6,10 +6,15 @@ import {
   getProspectingStatus,
   listCompanies,
   listRuns,
-  startScan,
+  startTask,
   updateCompany
 } from '@/modules/Prospecting/api/prospectingApi.ts';
-import {type CompanyFilters, type CompanyPatch, isActive} from '@/modules/Prospecting/domain/company.ts';
+import {
+  type CompanyFilters,
+  type CompanyPatch,
+  isActive,
+  type ProspectingRun
+} from '@/modules/Prospecting/domain/company.ts';
 
 export const companyKey = (id: number) => ['prospecting', 'company', id] as const;
 
@@ -65,21 +70,21 @@ export function useUpdateCompany(id: number) {
   });
 }
 
-/** Dernier scan. Tant qu'il est en attente ou en cours, l'état est redemandé ; à la fin, la liste est rechargée. */
-export function useScan(enabled: boolean) {
+/** Dernière tâche d'un type. Tant qu'elle attend ou s'exécute, l'état est redemandé ; à la fin, la liste est rechargée. */
+export function useTask(type: ProspectingRun['type'], enabled: boolean) {
   const {token} = useAuth();
   const queryClient = useQueryClient();
   const runs = useQuery({
     queryKey: keys.runs,
     queryFn: ({signal}) => listRuns(token, signal),
     enabled: enabled && token !== null,
-    refetchInterval: (query) => (isActive(query.state.data?.items[0]) ? 3000 : false)
+    refetchInterval: (query) => (query.state.data?.items.some(isActive) ? 3000 : false)
   });
   const start = useMutation({
-    mutationFn: () => startScan(token),
+    mutationFn: () => startTask(token, type),
     onSettled: () => queryClient.invalidateQueries({queryKey: keys.runs})
   });
-  const latest = runs.data?.items[0];
+  const latest = runs.data?.items.find((run) => run.type === type);
   const wasActive = useRef(false);
 
   useEffect(() => {

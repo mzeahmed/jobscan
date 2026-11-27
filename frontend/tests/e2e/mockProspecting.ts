@@ -10,6 +10,7 @@ export interface MockCompany {
   status: string;
   contacts: MockContact[];
   score?: number | null;
+  travel?: {minutes: number; km: number; precise: boolean} | null;
 }
 
 export interface MockContact {
@@ -35,6 +36,7 @@ export interface MockOutreach {
 }
 
 export interface MockRun {
+  type?: 'scan' | 'distances';
   status: 'queued' | 'running' | 'done' | 'failed';
   error?: string | null;
 }
@@ -136,6 +138,7 @@ function present(mock: ProspectingMock, company: MockCompany) {
   return {
     ...company,
     score: company.score ?? null,
+    travel: company.travel ?? null,
     qualification:
       company.score === undefined || company.score === null
         ? null
@@ -197,15 +200,16 @@ export async function handleProspecting(
 
   if (path === '/prospecting/runs') {
     if (method === 'POST') {
+      const {type} = route.request().postDataJSON() as {type: 'scan' | 'distances'};
       mock.scans++;
-      mock.runs = [{status: 'queued'}];
+      mock.runs = [{type, status: 'queued'}];
 
       return json(202, success({run: mock.runs[0]}));
     }
 
     const items = mock.runs.map((run, index) => ({
       id: index + 1,
-      type: 'scan',
+      type: run.type ?? 'scan',
       status: run.status,
       processed: 1,
       total: 2,

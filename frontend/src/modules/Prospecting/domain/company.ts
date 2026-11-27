@@ -11,6 +11,15 @@ export const natureValues = ['company', 'town_hall', 'association'] as const;
 export const statusValues = ['to_contact', 'ready', 'out_of_scope'] as const;
 /** Effectif minimal, ou `unknown` : mêmes valeurs que le paramètre `employees` de l'API. */
 export const employeeValues = ['3', '10', '50', '250', 'unknown'] as const;
+export const minuteValues = ['15', '30', '45', '60'] as const;
+const sortValues = ['name', 'recent', 'score', 'distance'] as const;
+
+/** Trajet en voiture depuis le départ actuel. `precise` faux : seul le centre de la commune est connu. */
+export interface Travel {
+  minutes: number;
+  km: number;
+  precise: boolean;
+}
 
 /** Établissement tel que l'API le publie (`docs/technical/PROSPECTION.md`). Une valeur inconnue est `null`. */
 export interface CompanySummary {
@@ -25,6 +34,7 @@ export interface CompanySummary {
   status: Choice;
   /** Score 0–10 d'après le site ; `null` : jamais évaluée (ce n'est pas un zéro). */
   score: number | null;
+  travel: Travel | null;
 }
 
 export interface Qualification {
@@ -82,11 +92,17 @@ export interface ProspectingStatus {
 
 export interface ProspectingRun {
   id: number;
-  type: string;
+  type: 'scan' | 'distances';
   status: 'queued' | 'running' | 'done' | 'failed';
   processed: number;
   total: number | null;
-  result: {added?: number; communes?: number; rejected_queries?: number} | null;
+  result: {
+    added?: number;
+    communes?: number;
+    rejected_queries?: number;
+    located?: number;
+    unknown?: number;
+  } | null;
   error: string | null;
   created_at: string;
   finished_at: string | null;
@@ -102,7 +118,8 @@ export interface CompanyFilters {
   nature: string;
   status: string;
   employees: string;
-  sort: 'name' | 'recent' | 'score';
+  max_minutes: string;
+  sort: 'name' | 'recent' | 'score' | 'distance';
   page: number;
 }
 
@@ -113,6 +130,7 @@ export const defaultCompanyFilters: CompanyFilters = {
   nature: '',
   status: '',
   employees: '',
+  max_minutes: '',
   sort: 'name',
   page: 1
 };
@@ -131,7 +149,8 @@ export function parseCompanyFilters(params: URLSearchParams): CompanyFilters {
     nature: oneOf(text('nature'), natureValues),
     status: oneOf(text('status'), statusValues),
     employees: oneOf(text('employees'), employeeValues),
-    sort: params.get('sort') === 'recent' ? 'recent' : params.get('sort') === 'score' ? 'score' : 'name',
+    max_minutes: oneOf(text('max_minutes'), minuteValues),
+    sort: sortValues.find((value) => value === text('sort')) ?? 'name',
     page: Number.isInteger(page) && page >= 1 && page <= 100000 ? page : 1
   };
 }
@@ -139,7 +158,7 @@ export function parseCompanyFilters(params: URLSearchParams): CompanyFilters {
 export function companyFiltersToParams(filters: CompanyFilters): URLSearchParams {
   const params = new URLSearchParams();
 
-  for (const name of ['q', 'commune', 'naf', 'nature', 'status', 'employees'] as const) {
+  for (const name of ['q', 'commune', 'naf', 'nature', 'status', 'employees', 'max_minutes'] as const) {
     if (filters[name] !== '') {
       params.set(name, filters[name]);
     }

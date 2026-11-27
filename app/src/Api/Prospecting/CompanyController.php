@@ -105,7 +105,7 @@ final class CompanyController extends AbstractProspectingController
     private function company(Company $company, ?string $message = null): JsonResponse
     {
         return $this->success(
-            ['company' => [...Presenter::detail($company), 'contacts' => $this->presenter->contacts($company), 'outreach' => array_map($this->presenter->outreachSummary(...), $this->outreaches->ofCompany($company))], ...($message === null ? [] : ['message' => $message])],
+            ['company' => [...Presenter::detail($company, $this->presenter->originKey()), 'contacts' => $this->presenter->contacts($company), 'outreach' => array_map($this->presenter->outreachSummary(...), $this->outreaches->ofCompany($company))], ...($message === null ? [] : ['message' => $message])],
             headers: ['Cache-Control' => 'no-store'],
         );
     }

@@ -1,6 +1,6 @@
 # Plan : module Prospection (candidature spontanée)
 
-> **Statut : lots 0 à 4 livrés, lot 5 livré en partie** (voir [Utiliser le module](#utiliser-le-module)) ; restent la carte et les trajets. Le scan a été essayé sur la vraie API Sirene ; le reste (dirigeants, recherche au registre, lecture de sites, accroche par LLM, rappels) **pas encore sur de vrais services**. Les points marqués « à décider » attendent une réponse avant le lot concerné.
+> **Statut : lots 0 à 4 livrés, lot 5 livré en partie** (voir [Utiliser le module](#utiliser-le-module)) ; trajets livrés ; la carte n'est pas prévue. Essayés sur de vrais services : le scan Sirene, l'API Géo, la recherche au registre, les dirigeants, la lecture de sites, la BAN et l'itinéraire IGN (le 27/11/2026). **Pas encore** : l'accroche par LLM et les rappels Telegram de prospection. Les points marqués « à décider » attendent une réponse avant le lot concerné.
 
 ## 1. Objectif
 
@@ -155,7 +155,7 @@ Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-c
 
 **Fini quand :** une relance due est rappelée une seule fois et s'arrête dès qu'une réponse est enregistrée.
 
-### Lot 5 — Confort (partiel : carte et trajets à décider, French Tech écarté pour l'instant)
+### Lot 5 — Confort (carte et French Tech écartés pour l'instant)
 
 - Analytics communs (la candidature spontanée devient une source), contrôle de santé.
 - Score de qualification d'après le site officiel (`CompanyWebsiteInspector`, `CompanyQualificationScorer`), nettoyage « hors périmètre » sans suppression.
@@ -240,6 +240,20 @@ Une fois la démarche déclarée envoyée, la carte **Relance** propose une date
 
   Ne concerne que les entreprises de 0 à 2 salariés et les associations sans salarié, restées « À étudier » et sans note, site, contact ni démarche. Un effectif inconnu n'écarte jamais ; une mairie n'est jamais concernée.
 - Les candidatures spontanées envoyées entrent dans **Analytics** (source « candidature spontanée ») ; le contrôle de santé signale les tâches et rappels en souffrance.
+
+### Trajets
+
+```bash
+php bin/console app:prospecting:distances           # ou le bouton « Calculer les trajets »
+php bin/console app:prospecting:distances --retry   # reprend aussi les introuvables
+```
+
+- Départ : `travel.origin` dans `prospecting.yaml` (adresse ou commune), à défaut le centre de `point_reference`.
+- Services publics sans clé : l'adresse de chaque entreprise et votre point de départ vont à la **BAN** (géocodage), puis les **coordonnées** à l'**IGN** (itinéraire). Pour un entrepreneur individuel, l'adresse peut être celle de son domicile.
+- Itinéraire en voiture **le plus rapide, péages non exclus** : le service n'offre pas ce critère (l'option `exclusions=Toll` de Jobreach est sans effet).
+- « ≈ … (commune) » : l'adresse n'a pas été trouvée à la rue près. Un trajet inconnu n'est jamais compté comme proche.
+- Seul ce qui manque est calculé ; changer de départ masque les anciens temps jusqu'au prochain calcul. Les entreprises hors périmètre sont ignorées.
+- Comptez environ 5 à 10 minutes pour un millier d'entreprises. En cas de panne d'un service, le calcul s'arrête et reprendra où il en était.
 
 ## 6. Ce que « sans envoi » change pour les réponses
 

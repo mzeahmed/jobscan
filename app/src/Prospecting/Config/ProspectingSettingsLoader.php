@@ -69,6 +69,7 @@ final readonly class ProspectingSettingsLoader
             (int) $config['follow_up']['max'],
             (string) $config['templates']['follow_up_subject'],
             (string) $config['templates']['follow_up_body'],
+            $config['travel']['origin'] === null ? null : trim((string) $config['travel']['origin']),
         );
     }
 }

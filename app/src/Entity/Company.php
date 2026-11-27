@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use App\Prospecting\Travel\Point;
 use App\Prospecting\CompanyNature;
 use App\Prospecting\CompanyStatus;
 use App\Repository\CompanyRepository;
@@ -39,6 +40,26 @@ class Company
 
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $latitude = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $longitude = null;
+
+    /** Faux : seul le centre de la commune est connu. */
+    #[ORM\Column(nullable: true)]
+    private ?bool $locationPrecise = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $travelMinutes = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $travelKm = null;
+
+    /** Empreinte du point de départ pour lequel le trajet a été cherché (même en vain). */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $travelOrigin = null;
 
     #[ORM\Column(nullable: true)]
     private ?int $qualificationScore = null;
@@ -84,6 +105,26 @@ class Company
     public static function fromSirene(MappedEstablishment $e, \DateTimeImmutable $now): self
     {
         return new self($e->siret, $e->siren ?? substr($e->siret, 0, 9), $e->name, $e->nature, $now, $e->address, $e->postalCode, $e->commune, $e->employeeRange, $e->nafCode, $e->legalCategory, $e->headquarters, $e->foundedAt);
+    }
+
+    /** @param array{minutes: float, km: float}|null $route */
+    public function recordTravel(?Point $point, ?array $route, string $originKey, \DateTimeImmutable $now): void
+    {
+        $this->latitude = $point?->lat;
+        $this->longitude = $point?->lon;
+        $this->locationPrecise = $point?->precise;
+        $this->travelMinutes = $route['minutes'] ?? null;
+        $this->travelKm = $route['km'] ?? null;
+        $this->travelOrigin = $originKey;
+        $this->updatedAt = max($this->updatedAt, $now);
+    }
+
+    /** @return array{minutes: float, km: float, precise: bool}|null trajet depuis ce départ-là, s'il est connu */
+    public function travelFrom(?string $originKey): ?array
+    {
+        return $originKey !== null && $this->travelOrigin === $originKey && $this->travelMinutes !== null && $this->travelKm !== null
+            ? ['minutes' => $this->travelMinutes, 'km' => $this->travelKm, 'precise' => $this->locationPrecise === true]
+            : null;
     }
 
     public function qualify(Qualification $result, \DateTimeImmutable $now): void

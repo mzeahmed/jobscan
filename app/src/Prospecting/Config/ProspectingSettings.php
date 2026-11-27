@@ -25,6 +25,7 @@ final readonly class ProspectingSettings
         public int $maxFollowUps,
         public string $followUpSubjectTemplate,
         public string $followUpBodyTemplate,
+        public ?string $travelOrigin,
     ) {
     }
 }

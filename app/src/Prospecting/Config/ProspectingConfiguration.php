@@ -53,6 +53,12 @@ final class ProspectingConfiguration implements ConfigurationInterface
             ->end();
         }
 
+        $travel = $children->arrayNode('travel')->addDefaultsIfNotSet()->children();
+        $travel->scalarNode('origin')->defaultNull()
+            ->validate()->ifTrue(static fn (mixed $v): bool => $v !== null && (!is_string($v) || mb_strlen(trim($v)) < 3 || mb_strlen($v) > 200))
+                ->thenInvalid('Adresse ou commune attendue (3 à 200 caractères).')->end()
+        ->end();
+
         $followUp = $children->arrayNode('follow_up')->addDefaultsIfNotSet()->children();
         $followUp->integerNode('first_delay_days')->defaultValue(5)->min(1)->max(90)->end();
         $followUp->integerNode('second_delay_days')->defaultValue(7)->min(1)->max(90)->end();

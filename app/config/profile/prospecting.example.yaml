@@ -13,6 +13,11 @@ search:
   include_town_halls: true
   include_associations: true
 
+# Point de départ des trajets (app:prospecting:distances). Absent : le centre de `point_reference`.
+# Une adresse précise donne de meilleurs temps ; elle est envoyée à la BAN pour être située.
+#travel:
+#  origin: "1 rue Exemple, 13001 Marseille"
+
 # Variables acceptées : {salutation} {denomination} {poste} {accroche} {mon_nom}
 templates:
   subject: "Candidature spontanée — {poste}"

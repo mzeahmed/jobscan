@@ -17,8 +17,10 @@ final class ListCompaniesController extends AbstractProspectingController
 {
     private const int PER_PAGE = 25;
 
-    public function __construct(private readonly CompanyRepository $companies)
-    {
+    public function __construct(
+        private readonly CompanyRepository $companies,
+        private readonly Presenter $presenter,
+    ) {
     }
 
     #[Route(
@@ -48,8 +50,8 @@ final class ListCompaniesController extends AbstractProspectingController
         }
 
         $sort = (string) $request->query->get('sort', 'name');
-        if (!\in_array($sort, ['name', 'recent', 'score'], true)) {
-            $errors['sort'] = 'Valeur attendue : name, recent, score.';
+        if (!\in_array($sort, ['name', 'recent', 'score', 'distance'], true)) {
+            $errors['sort'] = 'Valeur attendue : name, recent, score, distance.';
         }
 
         $page = filter_var($request->query->get('page', '1'), FILTER_VALIDATE_INT);
@@ -57,14 +59,21 @@ final class ListCompaniesController extends AbstractProspectingController
             $errors['page'] = 'Entier attendu entre 1 et 100000.';
         }
 
+        $max = (string) $request->query->get('max_minutes', '');
+        if (!\in_array($max, ['', '15', '30', '45', '60'], true)) {
+            $errors['max_minutes'] = 'Valeur attendue : 15, 30, 45, 60.';
+        }
+
         if ($errors !== []) {
             return $this->invalidInput(new InvalidInputException($errors));
         }
 
-        $found = $this->companies->search($filters, $sort, (int) $page, self::PER_PAGE);
+        $origin = $this->presenter->originKey();
+        $travel = $origin === null ? null : ['key' => $origin, 'max' => $max === '' ? null : (int) $max];
+        $found = $this->companies->search($filters, $sort, (int) $page, self::PER_PAGE, $travel);
 
         return $this->success([
-            'items' => array_map(Presenter::summary(...), $found['items']),
+            'items' => array_map(static fn ($company): array => Presenter::summary($company, $origin), $found['items']),
             'pagination' => ['page' => $found['page'], 'per_page' => self::PER_PAGE, 'total' => $found['total'], 'total_pages' => max(1, (int) ceil($found['total'] / self::PER_PAGE))],
             'communes' => $this->companies->distinct('commune'),
             'naf_codes' => $this->companies->distinct('nafCode'),

@@ -365,3 +365,37 @@ test.describe('confort', () => {
     await expect(card.getByText('Non trouvé : Équipe logicielle ou technique.')).toBeVisible();
   });
 });
+
+test.describe('trajets', () => {
+  test('le trajet s’affiche, approximatif quand seule la commune est connue, et inconnu sinon', async ({page}) => {
+    await open(page, '/companies', {
+      companies: [
+        makeCompany(1, {name: 'Proche', travel: {minutes: 12.4, km: 5.2, precise: true}}),
+        makeCompany(2, {name: 'Vague', travel: {minutes: 40, km: 30, precise: false}}),
+        makeCompany(3, {name: 'Perdue'})
+      ]
+    });
+
+    await expect(page.getByRole('row').filter({hasText: 'Proche'})).toContainText('12 min · 5 km');
+    await expect(page.getByRole('row').filter({hasText: 'Vague'})).toContainText('≈ 40 min · 30 km (commune)');
+    await expect(page.getByRole('row').filter({hasText: 'Perdue'})).toContainText('Inconnu');
+  });
+
+  test('le calcul se lance à la demande, et le tri comme le filtre passent par l’adresse', async ({page}) => {
+    const api = await open(page, '/companies', {companies: [makeCompany(1)]});
+
+    await expect(page.getByText(/péages non exclus/)).toBeVisible();
+    await page.getByRole('button', {name: 'Calculer les trajets'}).click();
+    await expect(page.getByText(/Calcul en attente/)).toBeVisible();
+    // Le scan reste disponible : les deux tâches sont distinctes.
+    await expect(page.getByRole('button', {name: 'Lancer un scan'})).toBeEnabled();
+    expect(api.prospecting.runs[0]?.type).toBe('distances');
+
+    await page.getByLabel('Trajet maximal').selectOption('30');
+    await page.getByLabel('Tri').selectOption('distance');
+    await page.getByRole('button', {name: 'Filtrer'}).click();
+
+    await expect(page).toHaveURL(/max_minutes=30/);
+    await expect.poll(() => api.prospecting.listQueries.at(-1)).toBe('max_minutes=30&sort=distance');
+  });
+});

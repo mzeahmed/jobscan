@@ -6,13 +6,14 @@ namespace App\Api\Prospecting;
 
 use App\Api\Shared\JsonBody;
 use App\Prospecting\ScanTask;
+use App\Prospecting\Travel\DistanceTask;
 use App\Api\Shared\InvalidInputException;
 use App\Repository\ProspectingRunRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
-/** `POST /api/v1/prospecting/runs` met un scan en attente ; `GET` suit les tâches. */
+/** `POST /api/v1/prospecting/runs` met un scan ou un calcul de trajets en attente ; `GET` suit les tâches. */
 final class RunsController extends AbstractProspectingController
 {
     public function __construct(private readonly ProspectingRunRepository $runs)
@@ -56,14 +57,15 @@ final class RunsController extends AbstractProspectingController
     {
         $this->requireModule();
 
-        if ((JsonBody::read($request)['type'] ?? null) !== ScanTask::TYPE) {
-            return $this->invalidInput(new InvalidInputException(['type' => 'Valeur attendue : scan.']));
+        $type = JsonBody::read($request)['type'] ?? null;
+        if (!\in_array($type, [ScanTask::TYPE, DistanceTask::TYPE], true)) {
+            return $this->invalidInput(new InvalidInputException(['type' => 'Valeur attendue : scan, distances.']));
         }
 
-        $run = $this->module->startScan();
+        $run = $this->module->start($type);
 
         return $run === null
-            ? $this->error(['message' => 'Un scan est déjà en attente ou en cours.'], JsonResponse::HTTP_CONFLICT)
-            : $this->success(['message' => 'Scan mis en attente.', 'run' => Presenter::run($run)], JsonResponse::HTTP_ACCEPTED);
+            ? $this->error(['message' => 'Une tâche de ce type est déjà en attente ou en cours.'], JsonResponse::HTTP_CONFLICT)
+            : $this->success(['message' => 'Tâche mise en attente.', 'run' => Presenter::run($run)], JsonResponse::HTTP_ACCEPTED);
     }
 }

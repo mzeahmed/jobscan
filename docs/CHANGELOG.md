@@ -14,6 +14,7 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 
 #### Added
 
+- Prospection : trajets en voiture depuis un point de départ (`app:prospecting:distances` ou bouton), tri et durée maximale, BAN puis itinéraire IGN. Réglage facultatif `travel.origin`. Colonnes ajoutées à `company`, migration non destructive. 2 tests Playwright.
 - Prospection, lot 5 (partiel) : ajout d'une entreprise depuis le registre (et depuis une offre), score expliqué d'après le site officiel, `app:prospecting:clean` (marque sans supprimer), candidatures spontanées dans Analytics, contrôle de santé. Colonnes ajoutées à `company`, migration non destructive. 3 tests Playwright.
 - Prospection, lot 4 : relances d'une démarche (date proposée puis planifiée par vous, deux au plus, jamais pour une mairie), message à copier, rappels Telegram avec boutons via `app:reminders:send`. Colonnes ajoutées à `outreach`, migration non destructive. 3 tests Playwright.
 - Prospection, lot 3 : démarches (brouillon d'après les modèles, copie ou `mailto:`, envoi **déclaré**, statuts et historique), accroche facultative par LLM contrôlée, liste « Mes démarches ». Tables `outreach` et `outreach_status_change`, migration non destructive. Aucune route n'envoie de message. 5 tests Playwright.

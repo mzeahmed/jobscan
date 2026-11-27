@@ -4,12 +4,12 @@ import {Card} from '@/design-system/components/Card.tsx';
 import {InlineAlert} from '@/design-system/components/InlineAlert.tsx';
 import {formatDateTime} from '@/i18n/format.ts';
 import {isActive, type ProspectingStatus} from '@/modules/Prospecting/domain/company.ts';
-import {useScan} from '@/modules/Prospecting/hooks/useProspecting.ts';
+import {useTask} from '@/modules/Prospecting/hooks/useProspecting.ts';
 
 /** Zone recherchée (lue dans `prospecting.yaml`), lancement du scan et état du dernier. */
 export function ScanPanel({status}: {status: ProspectingStatus}) {
   const {t} = useTranslation();
-  const {latest, start} = useScan(true);
+  const {latest, start} = useTask('scan', true);
   const ready = status.search !== null && status.sirene_key && status.settings_error === null;
 
   return (

@@ -43,17 +43,24 @@ final class CompanyRepository extends ServiceEntityRepository
 
     /**
      * @param array{q?: ?string, commune?: ?string, naf?: ?string, nature?: ?string, status?: ?string, employees?: ?string} $filters
+     * @param array{key: string, max: ?int}|null $travel départ courant et durée maximale
      *
      * @return array{items: list<Company>, total: int, page: int}
      */
-    public function search(array $filters, string $sort, int $page, int $perPage): array
+    public function search(array $filters, string $sort, int $page, int $perPage, ?array $travel = null): array
     {
-        $total = (int) $this->filtered($filters)->select('COUNT(c.id)')->getQuery()->getSingleScalarResult();
+        $total = (int) $this->filtered($filters, $travel)->select('COUNT(c.id)')->getQuery()->getSingleScalarResult();
         // Une page au-delà de la dernière est ramenée à la dernière.
         $page = min($page, max(1, (int) ceil($total / $perPage)));
 
-        $query = $this->filtered($filters);
-        if ($sort === 'recent') {
+        $query = $this->filtered($filters, $travel);
+        if ($sort === 'distance' && $travel !== null) {
+            // Trajet inconnu (ou calculé depuis un autre départ) : après les autres, jamais compté comme proche.
+            $query->addSelect('CASE WHEN c.travelOrigin = :origin AND c.travelMinutes IS NOT NULL THEN 0 ELSE 1 END AS HIDDEN unmeasured')
+                ->addSelect('CASE WHEN c.travelOrigin = :origin THEN c.travelMinutes ELSE 0 END AS HIDDEN minutes')
+                ->setParameter('origin', $travel['key'])
+                ->orderBy('unmeasured', 'ASC')->addOrderBy('minutes', 'ASC')->addOrderBy('c.name', 'ASC');
+        } elseif ($sort === 'recent') {
             $query->orderBy('c.createdAt', 'DESC');
         } elseif ($sort === 'score') {
             // Les entreprises non évaluées viennent après, sans être traitées comme des scores nuls.
@@ -67,6 +74,17 @@ final class CompanyRepository extends ServiceEntityRepository
         $items = $query->addOrderBy('c.id', 'ASC')->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage)->getQuery()->getResult();
 
         return ['items' => $items, 'total' => $total, 'page' => $page];
+    }
+
+    /** @return list<int> entreprises dans le périmètre dont le trajet reste à chercher depuis ce départ */
+    public function idsWithoutTravel(string $originKey, bool $retry): array
+    {
+        $query = $this->createQueryBuilder('c')->select('c.id')
+            ->where('c.status != :out')->setParameter('out', CompanyStatus::OutOfScope)
+            ->andWhere('c.travelOrigin IS NULL OR c.travelOrigin != :origin' . ($retry ? ' OR c.travelMinutes IS NULL' : ''))
+            ->setParameter('origin', $originKey)->orderBy('c.id', 'ASC');
+
+        return array_map(intval(...), $query->getQuery()->getSingleColumnResult());
     }
 
     /** Structures trop petites, jamais touchées par vous : marquées hors périmètre, jamais supprimées. */
@@ -112,10 +130,17 @@ final class CompanyRepository extends ServiceEntityRepository
             ->orderBy('c.' . $field, 'ASC')->getQuery()->getSingleColumnResult();
     }
 
-    /** @param array{q?: ?string, commune?: ?string, naf?: ?string, nature?: ?string, status?: ?string, employees?: ?string} $filters */
-    private function filtered(array $filters): QueryBuilder
+    /**
+     * @param array{q?: ?string, commune?: ?string, naf?: ?string, nature?: ?string, status?: ?string, employees?: ?string} $filters
+     * @param array{key: string, max: ?int}|null $travel
+     */
+    private function filtered(array $filters, ?array $travel = null): QueryBuilder
     {
         $query = $this->createQueryBuilder('c');
+
+        if (($travel['max'] ?? null) !== null) {
+            $query->andWhere('c.travelOrigin = :origin AND c.travelMinutes <= :max')->setParameter('origin', $travel['key'])->setParameter('max', $travel['max']);
+        }
 
         if (($filters['q'] ?? null) !== null) {
             $query->andWhere("LOWER(c.name) LIKE :q ESCAPE '!'")

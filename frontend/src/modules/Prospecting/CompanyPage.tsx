@@ -67,6 +67,15 @@ function LegalData({company}: {company: CompanyDetail}) {
     ['address', [company.address, company.postal_code, company.commune].filter(Boolean).join(' ') || null],
     ['activity', [company.naf_code, company.naf_label].filter(Boolean).join(' — ') || null],
     ['employees', company.employee_range],
+    [
+      'travel',
+      company.travel
+        ? t(company.travel.precise ? 'prospecting.travel.value' : 'prospecting.travel.approximate', {
+            minutes: Math.round(company.travel.minutes),
+            km: Math.round(company.travel.km)
+          })
+        : null
+    ],
     ['headquarters', t(company.headquarters ? 'prospecting.yes' : 'prospecting.no')],
     ['foundedAt', company.founded_at]
   ];

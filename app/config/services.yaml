@@ -205,6 +205,10 @@ services:
         arguments:
             $knownStack: '%app.profile.known_stack%'
 
+    App\Prospecting\Travel\DistanceTask:
+        arguments:
+            $pauseSeconds: 0.25
+
     App\Command\ProspectingWorkCommand:
         arguments:
             $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'

@@ -11,6 +11,7 @@ use App\Entity\CompanyContact;
 use App\Entity\ProspectingRun;
 use App\Profile\ProfileRegistry;
 use App\Prospecting\CompanyStatus;
+use App\Prospecting\Travel\Origin;
 use App\Tracking\ApplicationStatus;
 use App\Entity\OutreachStatusChange;
 use App\Tracking\ApplicationChannel;
@@ -21,6 +22,8 @@ use App\Prospecting\Outreach\FollowUpPolicy;
 use App\Repository\CompanyContactRepository;
 use App\Prospecting\Contact\EmailQualityAssessor;
 use App\Repository\OutreachStatusChangeRepository;
+use App\Prospecting\Config\InvalidSettingsException;
+use App\Prospecting\Config\ProspectingSettingsLoader;
 
 /** Les textes Sirene sont publiés tels quels, en texte : le front ne les interprète jamais comme du HTML. */
 final readonly class Presenter
@@ -31,6 +34,7 @@ final readonly class Presenter
         private OutreachStatusChangeRepository $history,
         private ProfileRegistry $profiles,
         private FollowUpPolicy $followUps,
+        private ProspectingSettingsLoader $settings,
     ) {
     }
 
@@ -140,10 +144,23 @@ final readonly class Presenter
         return array_map(static fn ($cv): array => ['id' => $cv->id, 'label' => $cv->label], $versions);
     }
 
+    /** Empreinte du départ courant ; `null` sans réglages valides. */
+    public function originKey(): ?string
+    {
+        try {
+            $settings = $this->settings->load();
+        } catch (InvalidSettingsException) {
+            return null;
+        }
+
+        return $settings === null ? null : Origin::key($settings);
+    }
+
     /** @return array<string, mixed> */
-    public static function summary(Company $company): array
+    public static function summary(Company $company, ?string $originKey = null): array
     {
         return [
+            'travel' => $company->travelFrom($originKey),
             'id' => $company->getId(),
             'name' => $company->getName(),
             'siret' => $company->getSiret(),
@@ -158,10 +175,10 @@ final readonly class Presenter
     }
 
     /** @return array<string, mixed> */
-    public static function detail(Company $company): array
+    public static function detail(Company $company, ?string $originKey = null): array
     {
         return [
-            ...self::summary($company),
+            ...self::summary($company, $originKey),
             'siren' => $company->getSiren(),
             'address' => $company->getAddress(),
             'postal_code' => $company->getPostalCode(),

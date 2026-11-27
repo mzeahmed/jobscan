@@ -41,8 +41,11 @@ export function listRuns(token: string | null, signal?: AbortSignal): Promise<{i
   return symfonyClient.fetch('/prospecting/runs', token, {signal});
 }
 
-export function startScan(token: string | null): Promise<{run: ProspectingRun; message: string}> {
-  return symfonyClient.fetch('/prospecting/runs', token, {method: 'POST', body: JSON.stringify({type: 'scan'})});
+export function startTask(
+  token: string | null,
+  type: ProspectingRun['type']
+): Promise<{run: ProspectingRun; message: string}> {
+  return symfonyClient.fetch('/prospecting/runs', token, {method: 'POST', body: JSON.stringify({type})});
 }
 
 export function searchRegistry(token: string | null, query: string): Promise<{items: RegistryItem[]}> {

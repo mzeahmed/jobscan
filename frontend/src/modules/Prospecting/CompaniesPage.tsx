@@ -10,6 +10,7 @@ import {Pagination} from '@/design-system/components/Pagination.tsx';
 import {SelectField} from '@/design-system/components/SelectField.tsx';
 import {Skeleton} from '@/design-system/components/Skeleton.tsx';
 import {TextField} from '@/design-system/components/TextField.tsx';
+import {DistancePanel} from '@/modules/Prospecting/components/DistancePanel.tsx';
 import {OutreachList} from '@/modules/Prospecting/components/OutreachList.tsx';
 import {RegistryCard} from '@/modules/Prospecting/components/RegistryCard.tsx';
 import {ScanPanel} from '@/modules/Prospecting/components/ScanPanel.tsx';
@@ -18,6 +19,7 @@ import {
   companyFiltersToParams,
   defaultCompanyFilters,
   employeeValues,
+  minuteValues,
   natureValues,
   parseCompanyFilters,
   statusValues
@@ -32,7 +34,9 @@ export function CompaniesPage() {
   const status = useProspectingStatus();
   const companies = useCompanies(filters, status.data?.enabled === true);
   const outreach = useOutreachList(status.data?.enabled === true).data?.items ?? [];
-  const filtered = ['q', 'commune', 'naf', 'nature', 'status', 'employees'].some((name) => searchParams.has(name));
+  const filtered = ['q', 'commune', 'naf', 'nature', 'status', 'employees', 'max_minutes'].some((name) =>
+    searchParams.has(name)
+  );
   const all = {value: '', label: t('prospecting.filters.all')};
 
   const apply = (next: CompanyFilters) => setSearchParams(companyFiltersToParams(next));
@@ -80,6 +84,7 @@ export function CompaniesPage() {
         )}
 
         {status.data && <ScanPanel status={status.data} />}
+        {status.data && <DistancePanel />}
         <RegistryCard key={searchParams.get('find') ?? ''} initial={(searchParams.get('find') ?? '').slice(0, 100)} />
 
         <form
@@ -127,13 +132,23 @@ export function CompaniesPage() {
             options={[all, ...statusValues.map((value) => ({value, label: t(`prospecting.status.${value}`)}))]}
           />
           <SelectField
+            name="max_minutes"
+            label={t('prospecting.filters.maxMinutes')}
+            defaultValue={filters.max_minutes}
+            options={[
+              all,
+              ...minuteValues.map((value) => ({value, label: t('prospecting.filters.minutes', {count: Number(value)})}))
+            ]}
+          />
+          <SelectField
             name="sort"
             label={t('prospecting.filters.sort')}
             defaultValue={filters.sort}
             options={[
               {value: 'name', label: t('prospecting.filters.sortName')},
               {value: 'recent', label: t('prospecting.filters.sortRecent')},
-              {value: 'score', label: t('prospecting.filters.sortScore')}
+              {value: 'score', label: t('prospecting.filters.sortScore')},
+              {value: 'distance', label: t('prospecting.filters.sortDistance')}
             ]}
           />
           <div className="js-filters-actions">
@@ -174,6 +189,7 @@ export function CompaniesPage() {
                     <th scope="col">{t('prospecting.filters.commune')}</th>
                     <th scope="col">{t('prospecting.table.activity')}</th>
                     <th scope="col">{t('prospecting.table.employees')}</th>
+                    <th scope="col">{t('prospecting.table.travel')}</th>
                     <th scope="col">{t('prospecting.table.score')}</th>
                     <th scope="col">{t('prospecting.filters.status')}</th>
                   </tr>
@@ -187,6 +203,14 @@ export function CompaniesPage() {
                       <td>{company.commune ?? t('prospecting.unknown')}</td>
                       <td>{company.naf_label ?? company.naf_code ?? t('prospecting.unknown')}</td>
                       <td>{company.employee_range ?? t('prospecting.unknown')}</td>
+                      <td>
+                        {company.travel
+                          ? t(company.travel.precise ? 'prospecting.travel.value' : 'prospecting.travel.approximate', {
+                              minutes: Math.round(company.travel.minutes),
+                              km: Math.round(company.travel.km)
+                            })
+                          : t('prospecting.unknown')}
+                      </td>
                       <td>{company.score === null ? t('prospecting.table.unscored') : `${company.score}/10`}</td>
                       <td>{company.status.label}</td>
                     </tr>

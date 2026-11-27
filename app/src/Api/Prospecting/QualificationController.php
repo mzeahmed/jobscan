@@ -65,6 +65,6 @@ final class QualificationController extends AbstractProspectingController
         $company->qualify($result, new \DateTimeImmutable());
         $this->entityManager->flush();
 
-        return $this->success(['message' => sprintf('%d page(s) lue(s).', $result->pages), 'company' => [...Presenter::detail($company), 'contacts' => $this->presenter->contacts($company), 'outreach' => array_map($this->presenter->outreachSummary(...), $this->outreaches->ofCompany($company))]], headers: ['Cache-Control' => 'no-store']);
+        return $this->success(['message' => sprintf('%d page(s) lue(s).', $result->pages), 'company' => [...Presenter::detail($company, $this->presenter->originKey()), 'contacts' => $this->presenter->contacts($company), 'outreach' => array_map($this->presenter->outreachSummary(...), $this->outreaches->ofCompany($company))]], headers: ['Cache-Control' => 'no-store']);
     }
 }

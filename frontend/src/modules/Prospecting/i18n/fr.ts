@@ -43,6 +43,9 @@ export const fr = {
       sortName: 'Par nom',
       sortRecent: 'Ajoutées récemment',
       sortScore: 'Par score du site',
+      sortDistance: 'Par temps de trajet',
+      maxMinutes: 'Trajet maximal',
+      minutes: '{{count}} minutes',
       apply: 'Filtrer',
       reset: 'Réinitialiser'
     },
@@ -60,6 +63,7 @@ export const fr = {
       name: 'Nom',
       activity: 'Activité',
       employees: 'Effectif',
+      travel: 'Trajet',
       score: 'Score du site',
       unscored: 'Non évaluée'
     },
@@ -128,6 +132,16 @@ export const fr = {
       copySubject: 'Copier l’objet de la relance',
       copyBody: 'Copier la relance'
     },
+    travel: {
+      title: 'Trajets',
+      hint: 'Les adresses des entreprises et votre point de départ sont envoyés à la Base Adresse Nationale puis à l’IGN. Itinéraire en voiture le plus rapide, péages non exclus.',
+      start: 'Calculer les trajets',
+      queued: 'Calcul en attente. La planification le lance ; sans elle, exécutez « make prospecting-work ».',
+      running: 'Calcul en cours : {{processed}} sur {{total}}.',
+      done: 'Dernier calcul le {{date}} : {{located}} trajet(s), {{unknown}} introuvable(s).',
+      value: '{{minutes}} min · {{km}} km',
+      approximate: '≈ {{minutes}} min · {{km}} km (commune)'
+    },
     registry: {
       title: 'Ajouter une entreprise',
       hint: 'La recherche envoie seulement ce texte à recherche-entreprises.api.gouv.fr. Rien n’est ajouté sans votre choix.',
@@ -186,6 +200,7 @@ export const fr = {
       address: 'Adresse',
       activity: 'Activité',
       employees: 'Effectif',
+      travel: 'Trajet en voiture',
       headquarters: 'Siège',
       foundedAt: 'Créé le',
       website: 'Site web',
