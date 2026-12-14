@@ -45,6 +45,14 @@ export interface Qualification {
   at: string;
 }
 
+/** Site **possible** : rien ne prouve qu’il appartient à l’entreprise. */
+export interface WebsiteCandidate {
+  url: string;
+  title: string;
+  confidence: 'high' | 'medium' | 'low';
+  reasons: string[];
+}
+
 export interface RegistryItem {
   siret: string;
   name: string;
@@ -58,6 +66,8 @@ export interface CompanyDetail extends CompanySummary {
   address: string | null;
   postal_code: string | null;
   legal_category: string | null;
+  /** Entrepreneur individuel : la dénomination est le nom d’une personne. */
+  sole_trader: boolean;
   headquarters: boolean;
   founded_at: string | null;
   website: string | null;
@@ -92,7 +102,7 @@ export interface ProspectingStatus {
 
 export interface ProspectingRun {
   id: number;
-  type: 'scan' | 'distances';
+  type: 'scan' | 'distances' | 'qualification';
   status: 'queued' | 'running' | 'done' | 'failed';
   processed: number;
   total: number | null;
@@ -102,6 +112,11 @@ export interface ProspectingRun {
     rejected_queries?: number;
     located?: number;
     unknown?: number;
+    targets?: number;
+    evaluated?: number;
+    unreadable?: number;
+    skipped?: number;
+    errors?: number;
   } | null;
   error: string | null;
   created_at: string;

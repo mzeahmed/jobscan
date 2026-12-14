@@ -7,7 +7,8 @@ import {
   type CompanyPatch,
   type ProspectingRun,
   type ProspectingStatus,
-  type RegistryItem
+  type RegistryItem,
+  type WebsiteCandidate
 } from '@/modules/Prospecting/domain/company.ts';
 
 export function getProspectingStatus(token: string | null, signal?: AbortSignal): Promise<ProspectingStatus> {
@@ -46,6 +47,17 @@ export function startTask(
   type: ProspectingRun['type']
 ): Promise<{run: ProspectingRun; message: string}> {
   return symfonyClient.fetch('/prospecting/runs', token, {method: 'POST', body: JSON.stringify({type})});
+}
+
+export function findWebsites(
+  token: string | null,
+  id: number,
+  confirmPersonalName: boolean
+): Promise<{query: string; candidates: WebsiteCandidate[]}> {
+  return symfonyClient.fetch(`/prospecting/companies/${id}/website-candidates`, token, {
+    method: 'POST',
+    body: JSON.stringify({confirm_personal_name: confirmPersonalName})
+  });
 }
 
 export function searchRegistry(token: string | null, query: string): Promise<{items: RegistryItem[]}> {

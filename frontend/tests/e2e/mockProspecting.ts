@@ -36,7 +36,7 @@ export interface MockOutreach {
 }
 
 export interface MockRun {
-  type?: 'scan' | 'distances';
+  type?: 'scan' | 'distances' | 'qualification';
   status: 'queued' | 'running' | 'done' | 'failed';
   error?: string | null;
 }
@@ -53,6 +53,9 @@ export interface ProspectingMock {
   contactPosts: unknown[];
   officerCalls: number;
   oppositions: number;
+  /** Sites proposés par la recherche simulée ; `null` : moteur en panne. */
+  candidates?: {url: string; title: string; confidence: string; reasons: string[]}[] | null;
+  searches?: unknown[];
   outreach: MockOutreach[];
   /** Corps reçus par les écritures sur les démarches. */
   outreachWrites: unknown[];
@@ -161,6 +164,7 @@ function present(mock: ProspectingMock, company: MockCompany) {
     address: '10 RUE DE LA REPUBLIQUE',
     postal_code: '13001',
     legal_category: '5710',
+    sole_trader: false,
     headquarters: true,
     founded_at: null,
     created_at: '2026-11-20T10:00:00+00:00',
@@ -200,7 +204,7 @@ export async function handleProspecting(
 
   if (path === '/prospecting/runs') {
     if (method === 'POST') {
-      const {type} = route.request().postDataJSON() as {type: 'scan' | 'distances'};
+      const {type} = route.request().postDataJSON() as {type: 'scan' | 'distances' | 'qualification'};
       mock.scans++;
       mock.runs = [{type, status: 'queued'}];
 
@@ -253,6 +257,16 @@ export async function handleProspecting(
     mock.companies.push(makeCompany(9, {name: 'GAMMA'}));
 
     return json(201, success({id: 9, message: 'Entreprise ajoutée.'}));
+  }
+
+  const discovery = /^\/prospecting\/companies\/(\d+)\/website-candidates$/.exec(path);
+
+  if (discovery) {
+    (mock.searches ??= []).push(route.request().postDataJSON());
+
+    return mock.candidates === null
+      ? json(502, failure('SearXNG injoignable ou réponse illisible.'))
+      : json(200, success({query: '"Exemple 1" Marseille', candidates: mock.candidates ?? []}));
   }
 
   const qualification = /^\/prospecting\/companies\/(\d+)\/qualification$/.exec(path);

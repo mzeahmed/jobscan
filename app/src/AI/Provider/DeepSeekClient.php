@@ -26,6 +26,7 @@ final class DeepSeekClient extends AbstractOpenAiCompatibleClient
     }
 
     /** Le raisonnement, actif par défaut, consommerait `max_tokens` et ignorerait la température. */
+    #[\Override]
     protected function extraPayload(): array
     {
         return ['thinking' => ['type' => 'disabled']];

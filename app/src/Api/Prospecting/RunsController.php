@@ -12,8 +12,9 @@ use App\Repository\ProspectingRunRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use App\Prospecting\Qualification\QualificationTask;
 
-/** `POST /api/v1/prospecting/runs` met un scan ou un calcul de trajets en attente ; `GET` suit les tâches. */
+/** `POST /api/v1/prospecting/runs` met un scan, un calcul de trajets ou une qualification en attente ; `GET` suit les tâches. */
 final class RunsController extends AbstractProspectingController
 {
     public function __construct(private readonly ProspectingRunRepository $runs)
@@ -57,12 +58,37 @@ final class RunsController extends AbstractProspectingController
     {
         $this->requireModule();
 
-        $type = JsonBody::read($request)['type'] ?? null;
-        if (!\in_array($type, [ScanTask::TYPE, DistanceTask::TYPE], true)) {
-            return $this->invalidInput(new InvalidInputException(['type' => 'Valeur attendue : scan, distances.']));
+        $body = JsonBody::read($request);
+        $type = $body['type'] ?? null;
+        if (!\in_array($type, [ScanTask::TYPE, DistanceTask::TYPE, QualificationTask::TYPE], true)) {
+            return $this->invalidInput(new InvalidInputException(['type' => 'Valeur attendue : scan, distances, qualification.']));
         }
 
-        $run = $this->module->start($type);
+        $parameters = [];
+        if ($type === QualificationTask::TYPE) {
+            $errors = [];
+            foreach (array_diff(array_keys($body), ['type', 'limit', 'only_unqualified']) as $unknown) {
+                $errors[(string) $unknown] = 'Champ inconnu.';
+            }
+
+            $limit = \array_key_exists('limit', $body) ? $body['limit'] : QualificationTask::DEFAULT_LIMIT;
+            if (!\is_int($limit) || $limit < 1 || $limit > QualificationTask::MAX_LIMIT) {
+                $errors['limit'] = sprintf('Entier entre 1 et %d attendu.', QualificationTask::MAX_LIMIT);
+            }
+
+            $onlyUnqualified = \array_key_exists('only_unqualified', $body) ? $body['only_unqualified'] : true;
+            if (!\is_bool($onlyUnqualified)) {
+                $errors['only_unqualified'] = 'Booléen attendu.';
+            }
+
+            if ($errors !== []) {
+                return $this->invalidInput(new InvalidInputException($errors));
+            }
+
+            $parameters = ['limit' => $limit, 'only_unqualified' => $onlyUnqualified];
+        }
+
+        $run = $this->module->start($type, $parameters);
 
         return $run === null
             ? $this->error(['message' => 'Une tâche de ce type est déjà en attente ou en cours.'], JsonResponse::HTTP_CONFLICT)

@@ -12,6 +12,7 @@ import {Skeleton} from '@/design-system/components/Skeleton.tsx';
 import {TextField} from '@/design-system/components/TextField.tsx';
 import {DistancePanel} from '@/modules/Prospecting/components/DistancePanel.tsx';
 import {OutreachList} from '@/modules/Prospecting/components/OutreachList.tsx';
+import {QualificationPanel} from '@/modules/Prospecting/components/QualificationPanel.tsx';
 import {RegistryCard} from '@/modules/Prospecting/components/RegistryCard.tsx';
 import {ScanPanel} from '@/modules/Prospecting/components/ScanPanel.tsx';
 import {
@@ -85,6 +86,7 @@ export function CompaniesPage() {
 
         {status.data && <ScanPanel status={status.data} />}
         {status.data && <DistancePanel />}
+        {status.data && <QualificationPanel />}
         <RegistryCard key={searchParams.get('find') ?? ''} initial={(searchParams.get('find') ?? '').slice(0, 100)} />
 
         <form

@@ -111,6 +111,36 @@ final class OutreachFollowUpTest extends KernelTestCase
         self::assertSame(['R' . $id, 'P' . $id, 'Q' . $id], array_column($this->telegram[0]['reply_markup']['inline_keyboard'][0], 'callback_data'));
     }
 
+    public function testASoleTraderIsNotNamedInTelegram(): void
+    {
+        $outreach = $this->sent();
+        $company = new Company('55555555500011', '555555555', 'Jeanne Petit', CompanyNature::Company, $this->now, legalCategory: '1000');
+        $solo = new Outreach($company, null, 'Développeur', 'Objet', 'Corps', null, $this->now->modify('-10 days'));
+        $this->entityManager->persist($company);
+        $this->entityManager->persist($solo);
+        $this->entityManager->persist($solo->transitionTo(ApplicationStatus::Applied, $this->now->modify('-8 days')));
+        $this->policy()->plan($solo, $this->now, $this->now);
+        $this->entityManager->flush();
+
+        self::assertSame(1, $this->reminder()->send($this->now)->sent);
+
+        self::assertStringNotContainsString('Jeanne', $this->telegram[0]['text']);
+        self::assertStringContainsString('Entrepreneur individuel (démarche n° ' . $solo->getId() . ')', $this->telegram[0]['text']);
+        self::assertNull($outreach->getFollowUpRemindedAt());
+    }
+
+    public function testAFailedReminderIsNotMarkedAndIsRetried(): void
+    {
+        $outreach = $this->sent();
+        $this->policy()->plan($outreach, $this->now, $this->now);
+        $this->entityManager->flush();
+        $down = new OutreachReminder(self::getContainer()->get(OutreachRepository::class), new TelegramNotifier(new MockHttpClient(new MockResponse('', ['http_code' => 500])), new NullLogger(), 'token', '4242', 1, 0), new NullLogger(), true);
+
+        self::assertSame(0, $down->send($this->now)->sent);
+        self::assertNull($outreach->getFollowUpRemindedAt());
+        self::assertSame(1, $this->reminder()->send($this->now)->sent);
+    }
+
     public function testARecordedResponseStopsTheFollowUps(): void
     {
         $outreach = $this->sent();
@@ -190,9 +220,13 @@ final class OutreachFollowUpTest extends KernelTestCase
 
         $handler->handle($press('P'), $this->now);
         self::assertSame('2026-03-13', $outreach->getFollowUpAt()?->format('Y-m-d'));
+        // Un ancien bouton, alors que la nouvelle date n'est pas échue, ne consigne rien.
         $handler->handle($press('R'), $this->now);
+        self::assertSame(0, $outreach->getFollowUpCount());
+        $later = $this->now->modify('+4 days');
+        $handler->handle($press('R'), $later);
         self::assertSame([1, null], [$outreach->getFollowUpCount(), $outreach->getFollowUpAt()]);
-        $handler->handle($press('R'), $this->now);
+        $handler->handle($press('R'), $later);
         self::assertSame(1, $outreach->getFollowUpCount(), 'Un second appui ne compte pas.');
     }
 }

@@ -34,6 +34,7 @@ TELEGRAM_CHAT_ID=...
 # SearXNG
 SEARXNG_URL=http://localhost:8080      # hors Docker
 #SEARXNG_URL=http://searxng:8080       # dans Docker
+# Sert à la collecte d'offres et, si la prospection est activée, à la recherche des sites d'entreprises.
 
 # Flux RSS (optionnel)
 # JOB_FEED_URL_1=https://www.reddit.com/r/forhire/.rss

@@ -15,7 +15,8 @@ use App\Prospecting\Sirene\SireneReference;
 /**
  * Propose une accroche d'une ou deux phrases avec le LLM actif. Mêmes garde-fous que l'assistant de candidature : les
  * données du profil ne partent vers un moteur distant qu'avec votre autorisation, et la réponse est contrôlée. Ni le
- * contact, ni vos notes, ni vos coordonnées ne sont transmis.
+ * contact, ni vos notes, ni vos coordonnées ne sont transmis. Le nom d'un entrepreneur individuel est celui d'une
+ * personne : il ne part jamais vers un moteur distant.
  */
 final readonly class HookWriter
 {
@@ -63,12 +64,13 @@ final readonly class HookWriter
             $skills === [] ? null : 'Compétences du candidat : ' . implode(', ', $skills),
             $candidate->headline === null ? null : 'Profil du candidat : ' . $candidate->headline,
         ]));
-        $context = new DraftContext($role, $company->getName(), $facts, [], array_values(array_unique([...$this->knownStack, ...$skills])));
+        $name = $company->isSoleTrader() && !$this->privacy->isLocal() ? 'cette entreprise' : $company->getName();
+        $context = new DraftContext($role, $name, $facts, [], array_values(array_unique([...$this->knownStack, ...$skills])));
 
         $nonce = bin2hex(random_bytes(8));
         $clean = static fn (string $text): string => str_replace(['<<<', '>>>'], '', mb_substr(preg_replace('/\s+/u', ' ', $text) ?? '', 0, 200));
         $numbered = array_map(static fn (int $i, string $fact): string => sprintf('%d. %s', $i + 1, $clean($fact)), array_keys($facts), $facts);
-        $raw = $this->client->analyze(self::SYSTEM, sprintf("<<<DONNÉES %s\nPoste : %s\nEntreprise : %s\n%s>>>\n\nFAITS :\n%s", $nonce, $clean($role), $clean($company->getName()), $nonce, implode("\n", $numbered)));
+        $raw = $this->client->analyze(self::SYSTEM, sprintf("<<<DONNÉES %s\nPoste : %s\nEntreprise : %s\n%s>>>\n\nFAITS :\n%s", $nonce, $clean($role), $clean($name), $nonce, implode("\n", $numbered)));
 
         $data = $raw === null ? null : json_decode((string) preg_replace('/^```(?:json)?\s*|\s*```$/i', '', trim($raw)), true);
         $hook = is_array($data) && is_string($data['hook'] ?? null) ? trim($data['hook']) : null;

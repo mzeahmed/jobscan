@@ -12,12 +12,14 @@ use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
  * Lit quelques pages du site **officiel** saisi pour une entreprise : l'accueil puis les pages carrière du même hôte.
  * Rien n'est conservé hormis les extraits qui justifient le score.
  *
- * L'adresse n'est pas fiable : http(s) sur les ports standards seulement, adresses privées et locales refusées
- * (redirections comprises), taille et durée bornées, domaines interdits à la collecte respectés.
+ * L'adresse n'est pas fiable : http(s) sur les ports standards seulement, adresses privées et locales refusées, taille et
+ * durée bornées, domaines interdits à la collecte respectés. Les redirections sont suivies une à une : chaque destination
+ * passe les mêmes contrôles.
  */
 final readonly class WebsiteInspector
 {
     private const int MAX_PAGES = 4;
+    private const int MAX_REDIRECTS = 2;
     private const int MAX_BYTES = 1_000_000;
     private const int MAX_TEXT = 20_000;
     private const float TOTAL_SECONDS = 20;
@@ -40,7 +42,8 @@ final readonly class WebsiteInspector
             return [];
         }
 
-        $host = (string) parse_url($root, PHP_URL_HOST);
+        // Hôte effectif : celui qui sert réellement l'accueil, après redirection.
+        $host = null;
         $deadline = microtime(true) + self::TOTAL_SECONDS;
         $queue = [$root];
         $seen = [];
@@ -69,6 +72,18 @@ final readonly class WebsiteInspector
                 continue;
             }
 
+            $finalHost = (string) parse_url($page['url'], PHP_URL_HOST);
+            if ($host === null) {
+                $host = strtolower($finalHost);
+                $root = $this->safeUrl($page['url']) ?? $root;
+            } elseif (strtolower($finalHost) !== $host || ($page['url'] !== $url && isset($seen[$page['url']]))) {
+                // Redirigée ailleurs (autre site) ou vers une page déjà lue.
+                continue;
+            }
+
+            $url = $page['url'];
+            $seen[$url] = true;
+
             $pages[] = ['url' => $url, 'text' => $page['text']];
             foreach ($page['links'] as $link) {
                 $safe = $this->safeUrl($link);
@@ -94,23 +109,38 @@ final readonly class WebsiteInspector
         return $this->collection->allows($safe) ? $safe : null;
     }
 
-    /** @return array{text: string, links: list<string>}|null */
+    /** @return array{url: string, text: string, links: list<string>}|null `url` : adresse finale, après redirection */
     private function read(string $url): ?array
     {
         try {
-            $response = $this->httpClient->request('GET', $url, [
-                'timeout' => 5,
-                'max_duration' => 8,
-                'max_redirects' => 2,
-                'headers' => ['User-Agent' => 'Jobscan', 'Accept' => 'text/html'],
-                'on_progress' => static function (int $downloaded): void {
-                    if ($downloaded > self::MAX_BYTES) {
-                        throw new \RuntimeException('Page trop volumineuse.');
-                    }
-                },
-            ]);
+            for ($redirects = 0; $redirects <= self::MAX_REDIRECTS; ++$redirects) {
+                $response = $this->httpClient->request('GET', $url, [
+                    'timeout' => 5,
+                    'max_duration' => 8,
+                    'max_redirects' => 0,
+                    // Sans compression : la limite de taille porte sur ce qui sera réellement gardé en mémoire.
+                    'headers' => ['User-Agent' => 'Jobscan', 'Accept' => 'text/html', 'Accept-Encoding' => 'identity'],
+                    'on_progress' => static function (int $downloaded): void {
+                        if ($downloaded > self::MAX_BYTES) {
+                            throw new \RuntimeException('Page trop volumineuse.');
+                        }
+                    },
+                ]);
 
-            if ($response->getStatusCode() !== 200 || !str_contains($response->getHeaders(false)['content-type'][0] ?? '', 'text/html')) {
+                $status = $response->getStatusCode();
+                if ($status < 300 || $status >= 400) {
+                    break;
+                }
+
+                $location = self::resolve($url, $response->getHeaders(false)['location'][0] ?? '');
+                if ($location === null || $this->safeUrl($location) === null) {
+                    return null;
+                }
+
+                $url = $location;
+            }
+
+            if ($status !== 200 || !str_contains($response->getHeaders(false)['content-type'][0] ?? '', 'text/html')) {
                 return null;
             }
 
@@ -129,7 +159,7 @@ final readonly class WebsiteInspector
 
             $text = preg_replace('/\s+/u', ' ', mb_scrub((string) $document->body?->textContent)) ?? '';
 
-            return ['text' => mb_substr(trim($text), 0, self::MAX_TEXT), 'links' => $links];
+            return ['url' => $url, 'text' => mb_substr(trim($text), 0, self::MAX_TEXT), 'links' => $links];
         } catch (\Exception) {
             return null;
         }

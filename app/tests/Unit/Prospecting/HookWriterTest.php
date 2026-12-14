@@ -93,6 +93,25 @@ final class HookWriterTest extends TestCase
         self::assertNull($this->writer($this->llm($answer))->write($this->company(), 'Développeur')['hook']);
     }
 
+    public function testTheNameOfASoleTraderNeverGoesToARemoteEngine(): void
+    {
+        $company = new Company('12345678900012', '123456789', 'Camille Martin', CompanyNature::Company, new \DateTimeImmutable(), commune: 'Marseille', legalCategory: '1000');
+
+        $remote = $this->llm('{"hook": ""}');
+        $this->writer($remote, local: false, allowRemote: true)->write($company, 'Développeur');
+        self::assertSame(1, $remote->calls);
+        self::assertStringNotContainsString('Camille', $remote->received);
+
+        $local = $this->llm('{"hook": ""}');
+        $this->writer($local)->write($company, 'Développeur');
+        self::assertStringContainsString('Camille Martin', $local->received);
+    }
+
+    public function testAnUnavailableEngineGivesNoHook(): void
+    {
+        self::assertNull($this->writer($this->llm(null))->write($this->company(), 'Développeur')['hook']);
+    }
+
     public function testARemoteEngineReceivesNothingWithoutYourPermission(): void
     {
         $llm = $this->llm('{"hook": "x"}');

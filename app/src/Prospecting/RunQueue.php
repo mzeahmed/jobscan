@@ -32,6 +32,30 @@ final readonly class RunQueue
     }
 
     /**
+     * Comme `enqueue`, sauf si une tâche de ce type attend ou s'exécute déjà. La vérification et l'insertion forment une
+     * seule requête : deux demandes simultanées ne créent pas deux tâches.
+     *
+     * @param array<string, mixed> $parameters
+     *
+     * @return int|null identifiant de la tâche créée
+     */
+    public function enqueueIfIdle(string $type, array $parameters = [], \DateTimeImmutable $now = new \DateTimeImmutable()): ?int
+    {
+        $ids = $this->connection->executeQuery(
+            <<<'SQL'
+                INSERT INTO prospecting_run (status, processed_count, type, parameters, created_at)
+                SELECT 'queued', 0, :type, :parameters, :now
+                WHERE NOT EXISTS (SELECT 1 FROM prospecting_run WHERE type = :type AND status IN ('queued', 'running'))
+                RETURNING id
+                SQL,
+            ['type' => $type, 'parameters' => $parameters, 'now' => $now],
+            ['parameters' => Types::JSON, 'now' => Types::DATETIME_IMMUTABLE],
+        )->fetchFirstColumn();
+
+        return $ids === [] ? null : (int) $ids[0];
+    }
+
+    /**
      * Prend la plus ancienne tâche en attente, sauf si une autre est déjà en cours : une seule à la fois.
      *
      * @return int|null identifiant de la tâche prise

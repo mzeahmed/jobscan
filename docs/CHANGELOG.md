@@ -15,6 +15,17 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 #### Added
 
 - DeepSeek comme moteur LLM (`DEFAULT_LLM_PROVIDER=deepseek`), traité comme un service distant pour la confidentialité du profil.
+- Prospection : qualification en lot des sites enregistrés (tâche `qualification`).
+- Prospection : recherche assistée du site officiel par SearXNG, à confirmer.
+- Documentation : vision, architecture, reprise de JobReach.
+
+#### Fixed
+
+- Deux demandes simultanées ne peuvent plus créer deux tâches du même type.
+- Lecture d'un site : chaque redirection est revérifiée (domaines exclus, ports, identifiants).
+- Le nom d'un entrepreneur individuel ne part plus vers Telegram ni vers un LLM distant.
+- Un ancien bouton Telegram ne consigne plus une relance reportée.
+- Attribut `#[\Override]` manquant sur `DeepSeekClient`.
 
 ### 2026-11-27
 

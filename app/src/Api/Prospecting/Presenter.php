@@ -183,6 +183,7 @@ final readonly class Presenter
             'address' => $company->getAddress(),
             'postal_code' => $company->getPostalCode(),
             'legal_category' => $company->getLegalCategory(),
+            'sole_trader' => $company->isSoleTrader(),
             'headquarters' => $company->isHeadquarters(),
             'founded_at' => $company->getFoundedAt()?->format('Y-m-d'),
             'website' => SafeUrl::http($company->getWebsite()),

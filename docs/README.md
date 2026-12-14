@@ -1,5 +1,11 @@
 # Documentation
 
+## Le produit
+
+- [Vision](VISION.md)
+- [Architecture](ARCHITECTURE.md)
+- [Reprise de JobReach](JOBREACH_MIGRATION.md)
+
 ## Guides : installer et exploiter
 
 - [Installation](guides/INSTALLATION.md)
@@ -29,7 +35,7 @@
 
 - [API Jobscan (`/api/v1`)](technical/API.md)
 - [Évaluation : Symfony Scheduler (et Messenger)](technical/SCHEDULER.md)
-- [Plan : module Prospection (candidature spontanée)](technical/PROSPECTION.md)
+- [Module Prospection (candidature spontanée)](technical/PROSPECTION.md)
 
 ## Projet
 

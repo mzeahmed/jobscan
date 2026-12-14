@@ -87,6 +87,26 @@ final class CompanyRepository extends ServiceEntityRepository
         return array_map(intval(...), $query->getQuery()->getSingleColumnResult());
     }
 
+    /**
+     * Entreprises au site enregistré, dans le périmètre, à qualifier : d'abord celles qui suivent `$afterId`, puis le
+     * début de la liste.
+     *
+     * @return list<int>
+     */
+    public function idsToQualify(bool $onlyUnqualified, int $limit, int $afterId = 0): array
+    {
+        $query = $this->createQueryBuilder('c')->select('c.id')
+            ->addSelect('CASE WHEN c.id > :after THEN 0 ELSE 1 END AS HIDDEN wrapped')
+            ->where('c.website IS NOT NULL AND c.status != :out')
+            ->setParameter('out', CompanyStatus::OutOfScope)->setParameter('after', $afterId)
+            ->orderBy('wrapped', 'ASC')->addOrderBy('c.id', 'ASC')->setMaxResults($limit);
+        if ($onlyUnqualified) {
+            $query->andWhere('c.qualificationScore IS NULL');
+        }
+
+        return array_map(intval(...), $query->getQuery()->getSingleColumnResult());
+    }
+
     /** Structures trop petites, jamais touchées par vous : marquées hors périmètre, jamais supprimées. */
     public function markTooSmall(bool $dryRun, \DateTimeImmutable $now): int
     {

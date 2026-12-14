@@ -73,6 +73,56 @@ final class WebsiteQualificationTest extends TestCase
         self::assertSame([], $json->pages(self::SITE . '/'));
     }
 
+    /** @return iterable<string, array{string}> */
+    public static function hostileRedirects(): iterable
+    {
+        yield 'domaine exclu' => ['https://www.linkedin.com/company/x'];
+        yield 'adresse privée' => ['http://127.0.0.1/admin'];
+        yield 'nom local' => ['http://localhost/admin'];
+        yield 'autre port' => ['https://93.184.216.34:8443/'];
+        yield 'identifiants' => ['https://user:mdp@93.184.216.34/'];
+        yield 'autre protocole' => ['file:///etc/passwd'];
+    }
+
+    #[DataProvider('hostileRedirects')]
+    public function testEveryRedirectDestinationIsChecked(string $location): void
+    {
+        $requested = [];
+        $http = new MockHttpClient(static function (string $method, string $url) use ($location, &$requested): MockResponse {
+            $requested[] = $url;
+
+            return count($requested) === 1
+                ? new MockResponse('', ['http_code' => 302, 'response_headers' => ['location: ' . $location]])
+                : new MockResponse('<body>secret</body>', ['response_headers' => ['content-type: text/html']]);
+        });
+
+        self::assertSame([], new WebsiteInspector($http, new CollectionPolicy(['linkedin.com']))->pages(self::SITE . '/'));
+        self::assertSame([self::SITE . '/'], $requested);
+    }
+
+    public function testTheEffectiveHostAfterARedirectDecidesWhichCareerPagesAreRead(): void
+    {
+        $moved = 'https://93.184.216.35';
+        $http = new MockHttpClient(function (string $method, string $url) use ($moved): MockResponse {
+            $this->requested[] = $url;
+            $html = static fn (string $body): MockResponse => new MockResponse($body, ['response_headers' => ['content-type: text/html']]);
+            $redirect = static fn (string $to): MockResponse => new MockResponse('', ['http_code' => 301, 'response_headers' => ['location: ' . $to]]);
+
+            return match ($url) {
+                self::SITE . '/' => $redirect($moved . '/'),
+                $moved . '/' => $html('<body><a href="/jobs">Jobs</a><a href="/careers">Carrières</a></body>'),
+                $moved . '/jobs' => $html('<body>Offres</body>'),
+                // Une page carrière renvoyée vers un autre site n'est pas attribuée à l'entreprise.
+                $moved . '/careers' => $redirect('https://93.184.216.36/entreprise'),
+                default => $html('<body>ailleurs</body>'),
+            };
+        });
+
+        $pages = new WebsiteInspector($http, new CollectionPolicy())->pages(self::SITE . '/');
+
+        self::assertSame([$moved . '/', $moved . '/jobs'], array_column($pages, 'url'));
+    }
+
     public function testTheScoreIsExplainedAndWeakCluesAloneStayBelowEight(): void
     {
         $scorer = new QualificationScorer();

@@ -13,7 +13,8 @@ use App\Repository\OutreachRepository;
 
 /**
  * Rappels des relances de prospection **que vous avez planifiées**, une seule fois par date. Ni nom, ni adresse, ni
- * texte adressé au contact ne passe par Telegram. Rien si le module est désactivé.
+ * texte adressé au contact ne passe par Telegram (un entrepreneur individuel n'est pas nommé). Rien si le module est
+ * désactivé.
  */
 final readonly class OutreachReminder
 {
@@ -55,7 +56,9 @@ final readonly class OutreachReminder
         $lines = [
             '⏰ <b>Relance à faire — candidature spontanée</b>',
             sprintf('<b>%s</b>', TelegramHtml::escape(mb_substr($outreach->getTargetRole(), 0, 150))),
-            TelegramHtml::escape(mb_substr($outreach->getCompany()->getName(), 0, 80)),
+            TelegramHtml::escape($outreach->getCompany()->isSoleTrader()
+                ? sprintf('Entrepreneur individuel (démarche n° %d)', $outreach->getId())
+                : mb_substr($outreach->getCompany()->getName(), 0, 80)),
         ];
 
         $sentAt = $outreach->getSentAt();

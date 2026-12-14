@@ -1,41 +1,52 @@
 # JOBSCAN — Roadmap
 
-> Les contributions sont les bienvenues. Consultez [CONTRIBUTING.md](CONTRIBUTING.md) pour démarrer ; le détail des évolutions est dans le [CHANGELOG](CHANGELOG.md).
+> Voir la [vision](VISION.md). Les contributions sont les bienvenues ([CONTRIBUTING.md](CONTRIBUTING.md)) ; le détail des évolutions est dans le [CHANGELOG](CHANGELOG.md).
 
-## Vision
+**Contraintes de conception :** aucune dépendance payante ; rien n'est inventé ; compatibilité calculée en PHP ; annonces, emails et pages sont des données non fiables ; aucune donnée personnelle vers un service distant sans autorisation ; aucun envoi automatique.
 
-JOBSCAN est un copilote de recherche d'emploi auto-hébergé : il collecte des offres, les analyse (LLM local par défaut), les compare à votre profil, prévient sur Telegram et suit vos candidatures. Il n'envoie jamais rien à un recruteur.
+« Testé » signifie couvert par des tests aux réponses simulées. « Validé en réel » signifie essayé contre le vrai service.
 
-**Contraintes de conception non négociables :**
+## Livré et testé
 
-- Aucune dépendance à une API externe payante
-- Rien n'est inventé : une information inconnue reste inconnue, elle ne vaut pas incompatibilité
-- La compatibilité est calculée en PHP, de façon déterministe
-- Annonces et emails sont des données non fiables
-- Les données personnelles et le CV ne partent pas vers un LLM distant sans autorisation
-- Aucun envoi automatique à un recruteur
+- **Offres** : collecte (RSS, RemoteOK, SearXNG, ATS), déduplication, analyse structurée, matching multi-profils, scoring de fraîcheur et de priorité
+- **Alertes et suivi** : Telegram, rappels, candidatures, CV, brouillons de message
+- **Interface et pilotage** : API et écran React, Analytics, santé, rapports, déploiement Docker autonome
+- **LLM** : Ollama, LM Studio, Gemini, DeepSeek
+- **Prospection** : scan Sirene, registre, contacts et droits, démarches, relances, qualification d'un site, trajets
+- **Qualification en lot** des sites enregistrés
+- **Recherche assistée** du site officiel
 
-## Fait
+La prospection a été essayée le 27/11/2026 sur les vrais services Sirene, API Géo, Recherche d'Entreprises, sites, BAN et IGN.
 
-- **Collecte** : RSS, RemoteOK, SearXNG, job boards ATS ([PROVIDERS](features/PROVIDERS.md)) ; persistance avant analyse, déduplication multi-sources, monitoring des providers
-- **Analyse et matching** : extraction structurée validée ([EXTRACTION](features/EXTRACTION.md)), profil candidat et profils de recherche ([PROFILE](features/PROFILE.md)), scores de compatibilité, fraîcheur et priorité ([MATCHING](features/MATCHING.md))
-- **Alertes** : notifications et boutons Telegram, rappels de relance ([NOTIFICATIONS](features/NOTIFICATIONS.md), [TELEGRAM](features/TELEGRAM.md), [REMINDERS](features/REMINDERS.md))
-- **Candidatures** : suivi, gestion des CV, brouillons de message ([APPLICATIONS](features/APPLICATIONS.md), [CV](features/CV.md), [ASSISTANT](features/ASSISTANT.md))
-- **Interface** : API `/api/v1` et écran React ([API](technical/API.md), [UI](guides/UI.md))
-- **Exploitation** : déploiement Docker autonome, analytics, contrôle de santé et rapports ([DEPLOY](guides/DEPLOY.md), [ANALYTICS](features/ANALYTICS.md), [MONITORING](features/MONITORING.md))
+## Codé mais non validé en réel
 
-## Ouvert
+- [ ] Recherche assistée du site via une vraie instance SearXNG (pertinence des résultats non mesurée)
+- [ ] Qualification en lot sur de vrais sites, et cron de production
+- [ ] Accroche par LLM et rappels Telegram de prospection
+- [ ] DeepSeek avec une vraie clé
+- [ ] Scan pendant une collecte d'offres (écritures SQLite concurrentes)
+- [ ] Alertes email : testées sur des fichiers `.eml`, à valider sur de vrais emails ([EMAIL](features/EMAIL.md))
+- [ ] France Travail : désactivé, accès à l'API restreint ([PROVIDERS](features/PROVIDERS.md))
 
-- [ ] **Prospection** (candidature spontanée, sans envoi) : livrée (trajets compris) ; carte et annuaire French Tech écartés pour l'instant ([PROSPECTION](technical/PROSPECTION.md))
-- [ ] **Alertes email** : codées, à valider sur de vrais emails ([EMAIL](features/EMAIL.md))
-- [ ] **France Travail** : code prêt et désactivé, accès à l'API restreint ([PROVIDERS](features/PROVIDERS.md))
-- [ ] **Front** : passage à i18next 26 (avis de sécurité modéré sur la version 25)
-- [ ] **Prompt IA** bilingue FR/EN
-- [ ] **PostgreSQL / MySQL** : seul SQLite est pris en charge
-- [ ] **Plusieurs utilisateurs** : aujourd'hui un compte unique
-- [ ] **Pile Docker avec LLM conteneurisé**
-- [ ] **Enrichissement optionnel** des offres par un service tiers, désactivé par défaut
+## Optionnel, sur décision séparée (P2-P3)
 
-## Écarté pour l'instant
+Voir les motifs dans [JOBREACH_MIGRATION.md](JOBREACH_MIGRATION.md#lots-différés).
 
-- **Symfony Scheduler et Messenger** : cron suffit, voir [SCHEDULER](technical/SCHEDULER.md)
+- [ ] Suggestions de contacts par un service tiers (payant, consentement explicite)
+- [ ] Aperçu des entreprises hors rayon
+- [ ] Recherche de sites en lot, après mesure des résultats unitaires
+- [ ] Carte, annuaire French Tech
+
+## Autres sujets reportés
+
+- [ ] Front : passage à i18next 26 (avis de sécurité modéré sur la version 25)
+- [ ] Prompt IA bilingue FR/EN
+- [ ] PostgreSQL / MySQL (SQLite seul pris en charge)
+- [ ] Plusieurs utilisateurs
+- [ ] Pile Docker avec LLM conteneurisé
+- [ ] Enrichissement optionnel des offres par un service tiers
+
+## Hors périmètre
+
+Envoi SMTP ou automatique, lecture de votre boîte personnelle, classement de réponses, SaaS.
+**Symfony Scheduler et Messenger** : cron suffit ([SCHEDULER](technical/SCHEDULER.md)).

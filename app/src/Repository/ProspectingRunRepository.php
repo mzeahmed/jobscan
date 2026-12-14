@@ -17,9 +17,10 @@ final class ProspectingRunRepository extends ServiceEntityRepository
         parent::__construct($registry, ProspectingRun::class);
     }
 
-    public function hasActive(string $type): bool
+    /** @return array<string, mixed> résumé de la dernière tâche de ce type menée à son terme */
+    public function lastResult(string $type): array
     {
-        return $this->count(['type' => $type, 'status' => [RunStatus::Queued, RunStatus::Running]]) > 0;
+        return $this->findOneBy(['type' => $type, 'status' => RunStatus::Done], ['id' => 'DESC'])?->getResult() ?? [];
     }
 
     /** @return list<ProspectingRun> de la plus récente à la plus ancienne */

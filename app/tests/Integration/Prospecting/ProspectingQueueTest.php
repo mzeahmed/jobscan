@@ -7,9 +7,11 @@ namespace App\Tests\Integration\Prospecting;
 use Psr\Log\NullLogger;
 use App\Prospecting\PingTask;
 use App\Prospecting\RunQueue;
+use Doctrine\DBAL\Connection;
 use App\Entity\ProspectingRun;
 use App\Prospecting\RunStatus;
 use App\Prospecting\RunWorker;
+use Doctrine\DBAL\DriverManager;
 use App\Prospecting\TaskInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use App\Prospecting\ProgressReporter;
@@ -101,6 +103,38 @@ final class ProspectingQueueTest extends KernelTestCase
         self::assertSame([2, 3], [$run->getProcessedCount(), $run->getTotalCount()]);
         self::assertSame(['seen' => 'x'], $run->getResult());
         self::assertNotNull($run->getFinishedAt());
+    }
+
+    public function testTwoConnectionsCannotQueueTheSameTypeTwice(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'jobscan-queue-');
+        self::assertIsString($file);
+        $connect = static fn (): Connection => DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $file]);
+        $first = $connect();
+        $second = $connect();
+
+        try {
+            foreach (new SchemaTool($this->entityManager)->getCreateSchemaSql([$this->entityManager->getClassMetadata(ProspectingRun::class)]) as $sql) {
+                $first->executeStatement($sql);
+            }
+
+            $a = new RunQueue($this->entityManager, $first);
+            $b = new RunQueue($this->entityManager, $second);
+
+            $id = $a->enqueueIfIdle('scan', now: $this->now);
+            self::assertNotNull($id);
+            self::assertNull($b->enqueueIfIdle('scan', now: $this->now), 'Déjà en attente.');
+            self::assertNotNull($b->enqueueIfIdle('distances', now: $this->now), 'Un autre type reste possible.');
+
+            self::assertSame($id, $a->claimNext($this->now));
+            self::assertNull($b->enqueueIfIdle('scan', now: $this->now), 'Déjà en cours.');
+            $a->complete($id, [], $this->now);
+            self::assertNotNull($b->enqueueIfIdle('scan', now: $this->now), 'Terminée : on peut relancer.');
+        } finally {
+            $first->close();
+            $second->close();
+            unlink($file);
+        }
     }
 
     public function testASecondWorkerNeitherRepeatsNorOverlapsARunningTask(): void

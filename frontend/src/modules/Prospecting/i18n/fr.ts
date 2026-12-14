@@ -162,6 +162,36 @@ export const fr = {
       running: 'Lecture du site…',
       noWebsite: 'Enregistrez d’abord le site officiel dans « Votre suivi ».'
     },
+    batch: {
+      title: 'Qualification des sites',
+      hint: 'Lit quelques pages des sites que vous avez enregistrés et calcule leur score. Aucun LLM.',
+      start: 'Qualifier les sites connus',
+      scope: 'Jusqu’à 50 sites enregistrés et jamais évalués seront lus, hors entreprises « hors périmètre ».',
+      confirm: 'Lancer la qualification',
+      cancel: 'Annuler',
+      queued: 'Qualification en attente. La planification la lance ; sans elle, exécutez « make prospecting-work ».',
+      running: 'Qualification en cours : {{processed}} sur {{total}}.',
+      done: 'Dernière qualification le {{date}} : {{evaluated}} évaluée(s), {{unreadable}} site(s) illisible(s), {{skipped}} ignorée(s), {{errors}} erreur(s).'
+    },
+    discovery: {
+      title: 'Trouver le site',
+      hint: 'Le nom et la commune de l’entreprise sont envoyés à votre instance SearXNG, qui peut interroger des moteurs externes. Rien n’est enregistré sans votre choix.',
+      replace: 'Un site est déjà enregistré : le remplacer efface son score.',
+      personalName: 'Entrepreneur individuel : j’accepte d’envoyer le nom de cette personne au moteur de recherche.',
+      search: 'Rechercher le site',
+      searching: 'Recherche…',
+      none: 'Aucun site probable pour la recherche « {{query}} ». Vous pouvez le saisir à la main.',
+      use: 'Enregistrer ce site',
+      saved: 'Site enregistré',
+      confidence: {high: 'Confiance forte', medium: 'Confiance moyenne', low: 'Confiance faible'},
+      reason: {
+        domain_exact: 'domaine identique au nom',
+        domain_partial: 'nom présent dans le domaine',
+        title: 'nom dans le titre',
+        commune: 'commune citée',
+        homepage: 'page d’accueil'
+      }
+    },
     contacts: {
       title: 'Contacts',
       none: 'Aucun contact enregistré.',

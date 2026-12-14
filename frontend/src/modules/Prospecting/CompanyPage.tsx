@@ -12,6 +12,7 @@ import {NotFoundPage} from '@/layout/pages/NotFoundPage.tsx';
 import {ContactsCard} from '@/modules/Prospecting/components/ContactsCard.tsx';
 import {OutreachCard} from '@/modules/Prospecting/components/OutreachCard.tsx';
 import {QualificationCard} from '@/modules/Prospecting/components/QualificationCard.tsx';
+import {WebsiteDiscoveryCard} from '@/modules/Prospecting/components/WebsiteDiscoveryCard.tsx';
 import type {CompanyDetail} from '@/modules/Prospecting/domain/company.ts';
 import {useCompany, useUpdateCompany} from '@/modules/Prospecting/hooks/useProspecting.ts';
 
@@ -46,6 +47,7 @@ function Company({id}: {id: number}) {
             <Card title={t('prospecting.detail.yours')}>
               <CompanyForm company={company} />
             </Card>
+            <WebsiteDiscoveryCard key={company.id} company={company} />
             <QualificationCard company={company} />
             <ContactsCard companyId={company.id} contacts={company.contacts} />
             <OutreachCard company={company} />
@@ -92,7 +94,10 @@ function LegalData({company}: {company: CompanyDetail}) {
   );
 }
 
-/** Le formulaire repart des valeurs enregistrées, et garde la saisie en cas d'erreur. */
+/**
+ * Chaque champ repart de sa valeur enregistrée quand elle change, et garde la saisie en cas d'erreur. Enregistrer un site
+ * proposé n'efface pas des notes en cours de saisie.
+ */
 function CompanyForm({company}: {company: CompanyDetail}) {
   const {t} = useTranslation();
   const update = useUpdateCompany(company.id);
@@ -107,14 +112,16 @@ function CompanyForm({company}: {company: CompanyDetail}) {
   }
 
   return (
-    <form key={company.updated_at} className="js-form" onSubmit={handleSubmit}>
+    <form className="js-form" onSubmit={handleSubmit}>
       <SelectField
+        key={`status-${company.status.value}`}
         name="status"
         label={t('prospecting.filters.status')}
         defaultValue={company.status.value}
         options={company.statuses}
       />
       <TextField
+        key={`website-${company.website ?? ''}`}
         name="website"
         type="url"
         label={t('prospecting.detail.website')}
@@ -134,6 +141,7 @@ function CompanyForm({company}: {company: CompanyDetail}) {
           {t('prospecting.detail.notes')}
         </label>
         <textarea
+          key={`notes-${company.notes ?? ''}`}
           id="notes"
           name="notes"
           className="js-input js-textarea"

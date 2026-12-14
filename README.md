@@ -12,6 +12,8 @@ Il fonctionne **gratuitement** : en local avec Ollama ou LM Studio, au choix, sa
 
 Les réglages par défaut visent PHP / Symfony / WordPress, et s'adaptent à un autre métier sans toucher au code.
 
+Deux piliers : la **veille d'offres** et, en option, la **candidature spontanée**. Voir la [vision](docs/VISION.md).
+
 ---
 
 ## Fonctionnalités
@@ -24,6 +26,7 @@ Les réglages par défaut visent PHP / Symfony / WordPress, et s'adaptent à un 
 | Alertes | Notifications et boutons Telegram, rappels de relance | [Notifications](docs/features/NOTIFICATIONS.md), [Telegram](docs/features/TELEGRAM.md), [Rappels](docs/features/REMINDERS.md) |
 | Candidatures | Suivi, versions de CV, brouillons de message | [Candidatures](docs/features/APPLICATIONS.md), [CV](docs/features/CV.md), [Assistant](docs/features/ASSISTANT.md) |
 | Interface | Écran React protégé et API `/api/v1` | [Écran et accès](docs/guides/UI.md), [API](docs/technical/API.md) |
+| Prospection (désactivée par défaut) | Entreprises, sites et qualification, contacts, démarches et relances, sans aucun envoi | [Prospection](docs/technical/PROSPECTION.md) |
 | Pilotage | Analytics, contrôle de santé, rapports | [Analytics](docs/features/ANALYTICS.md), [Monitoring](docs/features/MONITORING.md) |
 
 Les alertes par email et l'API France Travail sont codées mais **désactivées et non validées** ([Email](docs/features/EMAIL.md), [Providers](docs/features/PROVIDERS.md)).

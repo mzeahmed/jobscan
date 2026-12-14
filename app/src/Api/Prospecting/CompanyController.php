@@ -77,8 +77,8 @@ final class CompanyController extends AbstractProspectingController
             $value = $body['website'];
             if ($value === null || $value === '') {
                 $website = null;
-            } elseif (!\is_string($value) || mb_strlen($value) > 255 || ($website = SafeUrl::http($value)) === null) {
-                $errors['website'] = 'Adresse http(s) attendue, 255 caractères au maximum.';
+            } elseif (!\is_string($value) || mb_strlen($value) > 255 || ($website = SafeUrl::http($value)) === null || parse_url($website, PHP_URL_USER) !== null || parse_url($website, PHP_URL_PASS) !== null) {
+                $errors['website'] = 'Adresse http(s) sans identifiants attendue, 255 caractères au maximum.';
             }
         }
 

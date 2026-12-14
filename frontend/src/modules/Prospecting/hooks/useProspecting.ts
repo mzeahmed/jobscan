@@ -90,6 +90,8 @@ export function useTask(type: ProspectingRun['type'], enabled: boolean) {
   useEffect(() => {
     if (wasActive.current && !isActive(latest)) {
       void queryClient.invalidateQueries({queryKey: keys.lists});
+      // Les fiches déjà ouvertes peuvent avoir changé (score, trajet).
+      void queryClient.invalidateQueries({queryKey: ['prospecting', 'company']});
     }
 
     wasActive.current = isActive(latest);

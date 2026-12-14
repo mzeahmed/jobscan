@@ -1,6 +1,6 @@
 # Plan : module Prospection (candidature spontanée)
 
-> **Statut : lots 0 à 4 livrés, lot 5 livré en partie** (voir [Utiliser le module](#utiliser-le-module)) ; trajets livrés ; la carte n'est pas prévue. Essayés sur de vrais services : le scan Sirene, l'API Géo, la recherche au registre, les dirigeants, la lecture de sites, la BAN et l'itinéraire IGN (le 27/11/2026). **Pas encore** : l'accroche par LLM et les rappels Telegram de prospection. Les points marqués « à décider » attendent une réponse avant le lot concerné.
+> **Statut : livré** (voir [Utiliser le module](#utiliser-le-module)), dont la qualification en lot et la recherche assistée des sites ; la carte et l'annuaire French Tech sont écartés. Essayés sur de vrais services le 27/11/2026 : scan Sirene, API Géo, recherche au registre, dirigeants, lecture de sites, BAN et itinéraire IGN. **Codés et testés mais pas encore validés en réel** : l'accroche par LLM, les rappels Telegram de prospection, la qualification en lot et la recherche de site par SearXNG. Les sections 3 à 7 gardent le plan d'origine, corrigé sur les points qui ne correspondaient plus au code.
 
 ## 1. Objectif
 
@@ -85,6 +85,8 @@ Une seule tâche s'exécute à la fois. Une tâche `running` sans signe de vie d
 | `POST /api/v1/prospecting/companies` | saisie manuelle |
 | `POST`, `PATCH`, `DELETE …/companies/{id}/contacts[/{contactId}]` | contacts |
 | `POST`, `GET /api/v1/prospecting/runs[/{id}]` | lancer et suivre une tâche |
+| `POST …/companies/{id}/qualification` | noter d'après le site |
+| `POST …/companies/{id}/website-candidates` | chercher le site (rien n'est enregistré) |
 | `POST …/companies/{id}/outreach` | créer un brouillon |
 | `GET`, `PATCH /api/v1/prospecting/outreach/{id}` | lire, corriger le brouillon |
 | `POST …/outreach/{id}/status` | déclarer envoyé, entretien, refus… |
@@ -123,7 +125,7 @@ Chaque lot est utilisable seul et se termine par PHPUnit, PHPStan, Rector, php-c
 
 **Fini quand :** une tâche factice passe de `queued` à `done`, et un second lancement simultané ne la double pas.
 
-### Lot 1 — Entreprises ✅ (à valider avec une vraie clé INSEE)
+### Lot 1 — Entreprises ✅
 
 - Portage : `SireneClient`, `GeoApiClient`, `EtablissementMapper`, `SireneReference`, `ProspectingScanService`.
 - Table `company`, `app:prospecting:scan`, routes de liste et de fiche, écran Entreprises.
@@ -181,7 +183,7 @@ L'écran **Entreprises** apparaît dans le menu. Son bouton met un scan en atten
 - D'une commune, seul le **siège** (la mairie) est gardé : ses écoles, crèches ou cimetières sont écartés.
 - L'effectif est celui de l'**entreprise** entière (tranche INSEE), pas de l'établissement ; il est souvent non renseigné.
 - Les établissements fermés ou non diffusibles sont écartés. Une information absente de Sirene reste « Inconnu ».
-- Un **entrepreneur individuel** a pour nom celui de la personne : c'est une donnée personnelle. `forget-company` l'efface (voir ci-dessous).
+- Un **entrepreneur individuel** (catégorie juridique 1000) a pour nom celui de la personne : c'est une donnée personnelle. `forget-company` l'efface (voir ci-dessous).
 - Une entreprise que le scan n'a pas trouvée s'ajoute par **Ajouter une entreprise** (recherche au registre, vous choisissez).
 
 ### Contacts et droits des personnes
@@ -214,7 +216,7 @@ Sur la fiche d'une entreprise, **Nouvelle démarche** : poste visé, destinatair
 - Jobscan n'envoie rien et ne joint aucun CV.
 - Une adresse « à ne pas utiliser » n'a pas de lien de messagerie ; une adresse « à vérifier » demande confirmation.
 - Le message d'une démarche déclarée envoyée n'est plus modifiable ; un brouillon peut être effacé, une démarche envoyée se marque « Retirée ».
-- **Accroche par LLM** (facultative) : le moteur reçoit le nom, la commune et l'activité de l'entreprise, le poste, vos compétences et votre titre — ni le contact, ni vos notes, ni vos coordonnées. Un moteur distant exige `ASSISTANT_ALLOW_REMOTE_LLM=true`. La réponse est contrôlée (chiffres, compétences, liens) ; relisez-la.
+- **Accroche par LLM** (facultative) : le moteur reçoit le nom, la commune et l'activité de l'entreprise, le poste, vos compétences et votre titre — ni le contact, ni vos notes, ni vos coordonnées. Un moteur distant exige `ASSISTANT_ALLOW_REMOTE_LLM=true`. La réponse est contrôlée (chiffres, compétences, liens) ; relisez-la. Le nom d'un entrepreneur individuel n'est jamais envoyé à un moteur distant.
 - **Droits des personnes** : effacer un contact supprime les brouillons qui lui étaient destinés. Une démarche envoyée reste dans votre historique, sans lien vers la fiche — **son texte peut encore citer son prénom**. La purge épargne les contacts à qui vous avez écrit ; `export` joint les démarches qui leur sont adressées.
 
 ### Relances
@@ -223,14 +225,16 @@ Une fois la démarche déclarée envoyée, la carte **Relance** propose une date
 
 - Jamais de relance pour une mairie, deux au plus, aucune après une réponse enregistrée.
 - Effacer le contact annule la relance prévue ; une **opposition** l'interdit définitivement pour cette démarche.
-- Le rappel Telegram part **une fois par date**, avec le poste et l'entreprise seulement, et trois boutons (relancé, +3 j, +7 j). Pour un entrepreneur individuel, le nom de l'entreprise est celui de la personne.
+- Le rappel Telegram part **une fois par date**, avec le poste et l'entreprise seulement, et trois boutons (relancé, +3 j, +7 j). Un entrepreneur individuel n'y est pas nommé (« Entrepreneur individuel (démarche n° …) »). Un ancien bouton n'agit plus si la relance a été reportée à une date à venir.
 - Les rappels sont envoyés par `app:reminders:send` : chaque heure en production (service `cron`). En développement, lancez la commande vous-même ; les boutons exigent `app:telegram:poll`.
 
 ### Confort
 
 - **Depuis une offre**, *Chercher l'entreprise* préremplit la recherche au registre avec le nom lu dans l'annonce. Le rapprochement par nom est ambigu : rien n'est ajouté sans votre choix.
 - **Score d'après le site** (0 à 10) : sur la fiche, après avoir enregistré le site officiel, *Analyser le site* lit au plus 4 pages (accueil et pages carrière du même hôte). Chaque point est justifié par un extrait ; vos compétences de `candidate.yaml` (à défaut `known_stack`) comptent comme technologies. Les indices faibles seuls ne dépassent pas 7. Un site illisible ne donne **aucun** score, et changer le site efface l'ancien.
-- La lecture est bornée : `http(s)` sur les ports 80 et 443, adresses privées et locales refusées (redirections comprises), 1 Mo par page, 20 secondes environ, domaines exclus de la collecte respectés. `robots.txt` n'est pas consulté : c'est une visite ponctuelle que vous déclenchez.
+- La lecture est bornée : `http(s)` sur les ports 80 et 443, adresses privées et locales refusées, chaque redirection (deux au plus) revérifiée, 1 Mo par page, 20 secondes environ, domaines exclus de la collecte respectés. `robots.txt` n'est pas consulté : c'est une visite ponctuelle que vous déclenchez.
+- **Qualifier les sites connus** (écran Entreprises, après confirmation) : une tâche note jusqu'à 50 entreprises au site enregistré, jamais évaluées, hors « hors périmètre ». Un site inconnu ou illisible reste **non évalué** ; un résultat antérieur n'est pas effacé par une panne. Chaque lancement reprend après la dernière entreprise traitée. Aucun LLM. L'API accepte `limit` (1 à 100) et `only_unqualified` (défaut `true`).
+- **Rechercher le site** (fiche) : le nom et la commune partent vers votre SearXNG (`SEARXNG_URL`), qui peut interroger des moteurs externes. Jusqu'à cinq sites **possibles** sont proposés avec leurs raisons ; annuaires, réseaux sociaux, plateformes d'offres et domaines exclus sont écartés. Rien n'est enregistré sans votre choix, et la confiance affichée n'est pas une preuve. Pour un entrepreneur individuel, une confirmation est exigée. SearXNG indisponible : saisissez le site à la main.
 - **Nettoyage**, sans suppression :
 
   ```bash
@@ -265,7 +269,8 @@ De plus, la boîte IMAP de Jobscan est une boîte **dédiée aux alertes**, pas 
 
 | De Jobreach | Traitement |
 |---|---|
-| Clients Sirene, communes, Recherche d'Entreprises, Hunter, SerpAPI, BAN, IGN | portés, avec leurs tests ajustés |
+| Clients Sirene, communes, Recherche d'Entreprises, BAN, IGN | portés, avec leurs tests ajustés |
+| Clients Hunter et SerpAPI | **non portés** (services payants, reportés) |
 | Score, nettoyage, qualité d'adresse, règles de relance, droits RGPD | portés (logique) |
 | Entités | réécrites pour le modèle ci-dessus |
 | Règles d'envoi écrites dans les contrôleurs | extraites en services |

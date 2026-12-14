@@ -234,6 +234,12 @@ class Company
         return $this->legalCategory;
     }
 
+    /** Entrepreneur individuel (catégorie juridique INSEE 1000) : sa dénomination est le nom d'une personne. */
+    public function isSoleTrader(): bool
+    {
+        return str_starts_with((string) $this->legalCategory, '1');
+    }
+
     public function isHeadquarters(): bool
     {
         return $this->headquarters;

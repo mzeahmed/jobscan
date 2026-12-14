@@ -8,6 +8,9 @@ use App\Entity\Company;
 use App\Entity\ProspectingRun;
 use App\Prospecting\CompanyNature;
 use App\Tests\Integration\WebTestCaseBase;
+use Symfony\Component\HttpClient\MockHttpClient;
+use App\Prospecting\WebsiteDiscovery\SearchClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ProspectingApiTest extends WebTestCaseBase
 {
@@ -105,6 +108,99 @@ final class ProspectingApiTest extends WebTestCaseBase
         self::assertSame(['Grande'], $names('250'));
         self::assertSame(['Inconnu'], $names('unknown'));
         self::assertSame(422, $this->send('GET', '/companies?employees=7'));
+    }
+
+    public function testAQualificationRunTakesOnlyKnownBoundedParameters(): void
+    {
+        $this->enable();
+
+        foreach ([['limit' => 0], ['limit' => 101], ['limit' => '10'], ['only_unqualified' => 'oui'], ['ids' => [1]]] as $invalid) {
+            self::assertSame(422, $this->send('POST', '/runs', ['type' => 'qualification', ...$invalid]), (string) json_encode($invalid));
+        }
+
+        self::assertSame(401, $this->send('POST', '/runs', ['type' => 'qualification'], authenticated: false));
+        self::assertSame(202, $this->send('POST', '/runs', ['type' => 'qualification', 'limit' => 10]));
+        $id = $this->json()['data']['run']['id'];
+        self::assertSame(409, $this->send('POST', '/runs', ['type' => 'qualification']));
+        self::assertSame(200, $this->send('GET', '/runs/' . $id));
+        self::assertSame('qualification', $this->json()['data']['run']['type']);
+        $run = $this->entityManager->getRepository(ProspectingRun::class)->find($id);
+        self::assertSame(['limit' => 10, 'only_unqualified' => true], $run?->getParameters());
+    }
+
+    public function testADisabledModuleStartsNoQualification(): void
+    {
+        $this->enable('false');
+
+        self::assertSame(404, $this->send('POST', '/runs', ['type' => 'qualification']));
+        self::assertSame(404, $this->send('POST', '/companies/1/qualification'));
+    }
+
+    /** @var list<string> */
+    private array $searched = [];
+
+    private function searchEngine(string $body, int $status = 200): void
+    {
+        $http = new MockHttpClient(function (string $method, string $url) use ($body, $status): MockResponse {
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $this->searched[] = (string) $query['q'];
+
+            return new MockResponse($body, ['http_code' => $status]);
+        });
+        static::getContainer()->set(SearchClient::class, new SearchClient($http, 'http://searx.test'));
+    }
+
+    public function testFindingAWebsiteSendsOnlyNameAndTownAndSavesNothing(): void
+    {
+        $this->enable();
+        $id = $this->company('11111111100011', 'Alpha SAS');
+        $this->send('PATCH', '/companies/' . $id, ['notes' => 'note privée', 'website' => 'https://deja-saisi.fr']);
+        $this->searchEngine((string) json_encode(['results' => [['url' => 'https://alpha.fr/', 'title' => 'Alpha', 'content' => 'Marseille']]]));
+
+        self::assertSame(200, $this->send('POST', '/companies/' . $id . '/website-candidates'));
+        self::assertSame(['https://alpha.fr/'], array_column($this->json()['data']['candidates'], 'url'));
+        self::assertSame(['"Alpha" Marseille'], $this->searched);
+
+        $this->send('GET', '/companies/' . $id);
+        self::assertSame('https://deja-saisi.fr', $this->json()['data']['company']['website']);
+    }
+
+    public function testTheNameOfASoleTraderIsOnlySearchedAfterConfirmation(): void
+    {
+        $this->enable();
+        $company = new Company('22222222200022', '222222222', 'Camille Martin', CompanyNature::Company, new \DateTimeImmutable(), legalCategory: '1000');
+        $this->entityManager->persist($company);
+        $this->entityManager->flush();
+        $path = '/companies/' . $company->getId() . '/website-candidates';
+
+        // Le même moteur simulé doit servir les deux requêtes.
+        $this->client->disableReboot();
+        $this->searchEngine('{"results": []}');
+        self::assertSame(422, $this->send('POST', $path));
+        self::assertSame([], $this->searched);
+
+        self::assertSame(200, $this->send('POST', $path, ['confirm_personal_name' => true]));
+        self::assertSame([], $this->json()['data']['candidates']);
+    }
+
+    public function testAFailedSearchLeavesTheCompanyUsable(): void
+    {
+        $this->enable();
+        $id = $this->company('11111111100011', 'Alpha');
+        $this->searchEngine('', 500);
+
+        self::assertSame(502, $this->send('POST', '/companies/' . $id . '/website-candidates'));
+        self::assertSame(200, $this->send('PATCH', '/companies/' . $id, ['website' => 'https://alpha.fr']));
+        self::assertSame(422, $this->send('PATCH', '/companies/' . $id, ['website' => 'https://user:mdp@alpha.fr']));
+    }
+
+    public function testADisabledModuleNeverCallsTheSearchEngine(): void
+    {
+        $this->enable('false');
+        $this->searchEngine('{"results": []}');
+
+        self::assertSame(404, $this->send('POST', '/companies/1/website-candidates'));
+        self::assertSame([], $this->searched);
     }
 
     public function testOnlyYourOwnFieldsCanBeChanged(): void

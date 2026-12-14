@@ -128,8 +128,8 @@ final readonly class UpdateHandler
     private function handleOutreach(string $action, int $id, string $callbackId, int $chatId, ?int $messageId, \DateTimeImmutable $now): void
     {
         $outreach = $this->outreaches->find($id);
-        // Une réponse enregistrée ou une opposition depuis le rappel : le bouton n'a plus d'effet.
-        if ($outreach === null || !$outreach->awaitsReply() || $outreach->areFollowUpsBlocked() || $outreach->getFollowUpAt() === null) {
+        // Réponse, opposition ou nouvelle date (pas encore échue) depuis le rappel : le bouton n'a plus d'effet.
+        if ($outreach === null || !$outreach->awaitsReply() || $outreach->areFollowUpsBlocked() || $outreach->getFollowUpAt() === null || $outreach->getFollowUpAt() > $now) {
             $this->bot->answerCallback($callbackId, 'Plus de relance en cours pour cette démarche.');
         } else {
             if ($action === OutreachKeyboard::DONE) {

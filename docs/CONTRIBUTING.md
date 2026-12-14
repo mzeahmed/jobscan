@@ -89,6 +89,8 @@ cd app && symfony console app:jobs:run
 
 6. S'assurer que le pipeline tourne sans erreur en local.
 
+La CI ([ci.yml](../.github/workflows/ci.yml)) ne se déclenche que sur les **pull requests vers `main`** : un push sur une autre branche n'est pas vérifié. Avant cela, lancez `make quality`, `make front-check` et `make front-e2e`.
+
 Les hooks lancent PHP-CS-Fixer et PHPStan au commit, puis PHPUnit au push. S'ils ne se déclenchent pas, lancer `make setup`.
 
 ---

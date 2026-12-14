@@ -42,6 +42,8 @@ final readonly class ProspectingModule
      */
     public function start(string $type, array $parameters = []): ?ProspectingRun
     {
-        return $this->runs->hasActive($type) ? null : $this->queue->enqueue($type, $parameters);
+        $id = $this->queue->enqueueIfIdle($type, $parameters);
+
+        return $id === null ? null : $this->runs->find($id);
     }
 }

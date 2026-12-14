@@ -399,3 +399,70 @@ test.describe('trajets', () => {
     await expect.poll(() => api.prospecting.listQueries.at(-1)).toBe('max_minutes=30&sort=distance');
   });
 });
+
+test.describe('qualification en lot', () => {
+  test('se confirme avant de partir, puis suit la tâche', async ({page}) => {
+    const api = await open(page, '/companies', {companies: [makeCompany(1)]});
+    const card = page.getByRole('region', {name: 'Qualification des sites'});
+
+    await card.getByRole('button', {name: 'Qualifier les sites connus'}).click();
+    await expect(card.getByText(/Jusqu’à 50 sites/)).toBeVisible();
+    await card.getByRole('button', {name: 'Annuler'}).click();
+    expect(api.prospecting.scans).toBe(0);
+
+    await card.getByRole('button', {name: 'Qualifier les sites connus'}).click();
+    await card.getByRole('button', {name: 'Lancer la qualification'}).click();
+    await expect(card.getByText(/Qualification en attente/)).toBeVisible();
+    await expect(card.getByRole('button', {name: 'Qualifier les sites connus'})).toBeDisabled();
+    expect(api.prospecting.runs[0]?.type).toBe('qualification');
+
+    const before = api.prospecting.listQueries.length;
+    api.prospecting.runs = [{type: 'qualification', status: 'done'}];
+    await expect(card.getByText(/Dernière qualification/)).toBeVisible({timeout: 10_000});
+    await expect.poll(() => api.prospecting.listQueries.length).toBeGreaterThan(before);
+  });
+
+  test('un échec est affiché en clair', async ({page}) => {
+    await open(page, '/companies', {
+      companies: [makeCompany(1)],
+      runs: [{type: 'qualification', status: 'failed', error: 'Aucune entreprise n’a pu être traitée.'}]
+    });
+
+    await expect(page.getByText('Aucune entreprise n’a pu être traitée.')).toBeVisible();
+  });
+});
+
+test.describe('découverte du site', () => {
+  const candidate = {
+    url: 'https://exemple.example/',
+    title: 'Exemple 1',
+    confidence: 'high',
+    reasons: ['domain_exact', 'commune']
+  };
+
+  test('on cherche, on choisit, puis on analyse, sans perdre les notes en cours', async ({page}) => {
+    const api = await open(page, '/companies/1', {companies: [makeCompany(1)], candidates: [candidate]});
+
+    await page.getByLabel('Notes').fill('brouillon de note');
+    await page.getByRole('button', {name: 'Rechercher le site'}).click();
+    await expect(page.getByText('Confiance forte — domaine identique au nom, commune citée')).toBeVisible();
+    expect(api.prospecting.patches).toHaveLength(0);
+
+    await page.getByRole('button', {name: 'Enregistrer ce site'}).click();
+    await expect(page.getByRole('button', {name: 'Site enregistré'})).toBeDisabled();
+    await expect(page.getByLabel('Site web')).toHaveValue(candidate.url);
+    await expect(page.getByLabel('Notes')).toHaveValue('brouillon de note');
+    expect(api.prospecting.patches).toEqual([{website: candidate.url}]);
+
+    await page.getByRole('button', {name: 'Analyser le site'}).click();
+    await expect(page.getByText('Score : 8 sur 10')).toBeVisible();
+  });
+
+  test('une recherche en panne laisse la saisie manuelle', async ({page}) => {
+    await open(page, '/companies/1', {companies: [makeCompany(1)], candidates: null});
+
+    await page.getByRole('button', {name: 'Rechercher le site'}).click();
+    await expect(page.getByText('SearXNG injoignable ou réponse illisible.')).toBeVisible();
+    await expect(page.getByLabel('Site web')).toBeEditable();
+  });
+});

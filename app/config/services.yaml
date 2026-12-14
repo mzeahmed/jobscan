@@ -194,6 +194,14 @@ services:
         arguments:
             $apiKey: '%env(default:app.prospecting.empty:INSEE_TOKEN)%'
 
+    App\Prospecting\WebsiteDiscovery\SearchClient:
+        arguments:
+            $baseUrl: '%env(SEARXNG_URL)%'
+
+    App\Prospecting\WebsiteDiscovery\CandidateRanker:
+        arguments:
+            $excludedDomains: '%app.profile.excluded_platform_domains%'
+
     App\Prospecting\ProspectingModule:
         arguments:
             $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
@@ -207,7 +215,7 @@ services:
         arguments:
             $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
 
-    App\Api\Prospecting\QualificationController:
+    App\Prospecting\Qualification\QualificationService:
         arguments:
             $knownStack: '%app.profile.known_stack%'
 
