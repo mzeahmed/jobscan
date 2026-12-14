@@ -14,7 +14,7 @@ final class LlmLocality
 {
     public static function isLocal(string $provider, ?string $baseUrl): bool
     {
-        if (strtolower($provider) === 'gemini') {
+        if (in_array(strtolower($provider), ['gemini', 'deepseek'], true)) {
             return false;
         }
 

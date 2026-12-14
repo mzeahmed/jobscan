@@ -8,7 +8,7 @@
 * SQLite
 * Docker
 * **mkcert** (certificats HTTPS locaux — requis uniquement pour `make up`)
-* **Ollama** installé localement (moteur IA recommandé), ou une clé **Gemini** en alternative cloud
+* **Ollama** installé localement (moteur IA recommandé), ou une clé **Gemini** ou **DeepSeek** en alternative cloud
 * **pipx** + **pre-commit** (qualité de code — voir [guide pre-commit](https://blog.stephane-robert.info/docs/outils/qualite-code/pre-commit/))
 
 ```bash

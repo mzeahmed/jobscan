@@ -23,6 +23,10 @@ LMSTUDIO_MODEL=local-model
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.0-flash
 
+# DeepSeek — clé sur https://platform.deepseek.com/api_keys
+DEEPSEEK_API_KEY=
+DEEPSEEK_MODEL=deepseek-flash
+
 # Telegram
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_CHAT_ID=...
@@ -50,8 +54,8 @@ COLLECTION_BLOCKED_DOMAINS=linkedin.com
 EXCLUDED_PLATFORM_DOMAINS=
 ```
 
-> Le moteur LLM actif se choisit avec `DEFAULT_LLM_PROVIDER` (`ollama`, `lmstudio`
-> ou `gemini`). Placez une surcharge propre à votre machine dans `.env.local`.
+> Le moteur LLM actif se choisit avec `DEFAULT_LLM_PROVIDER` (`ollama`, `lmstudio`,
+> `gemini` ou `deepseek`). Placez une surcharge propre à votre machine dans `.env.local`.
 
 ## Mots-clés, requêtes et stack — `app/.env`
 
@@ -108,7 +112,7 @@ contiennent déjà une.
 
 JOBSCAN analyse les offres via un moteur LLM choisi par `DEFAULT_LLM_PROVIDER` :
 `ollama` (provider local compatible OpenAI),
-`lmstudio` (legacy, même famille qu'Ollama) ou `gemini` (API Google, cloud).
+`lmstudio` (legacy, même famille qu'Ollama), `gemini` (API Google, cloud) ou `deepseek` (API DeepSeek, cloud).
 
 Le reste de l'application ne dépend que de `LLMClientInterface::analyze()` — jamais
 d'un provider concret. La sélection est faite par `LLMClientFactory` — voir
@@ -199,11 +203,29 @@ GEMINI_API_KEY=votre-clé
 GEMINI_MODEL=gemini-2.0-flash
 ```
 
+### DeepSeek (alternative cloud)
+
+API distante et payante, compatible OpenAI. Le texte des annonces est envoyé à DeepSeek.
+
+#### Obtenir une clé d'API
+
+Créer une clé sur [la plateforme DeepSeek](https://platform.deepseek.com/api_keys).
+
+#### Configuration `.env.local`
+
+```dotenv
+DEFAULT_LLM_PROVIDER=deepseek
+DEEPSEEK_API_KEY=votre-clé
+DEEPSEEK_MODEL=deepseek-flash
+```
+
+Le mode raisonnement est désactivé par JOBSCAN.
+
 ### Ce que le LLM extrait
 
 L'analyse est effectuée par `AIClient`, qui délègue l'appel au client sélectionné par
-`DEFAULT_LLM_PROVIDER` (via `LLMClientFactory`) : `OllamaClient` ou `LMStudioClient`
-(API compatible OpenAI, `POST {BASE_URL}/chat/completions`) ou `GeminiClient`
+`DEFAULT_LLM_PROVIDER` (via `LLMClientFactory`) : `OllamaClient`, `LMStudioClient`
+ou `DeepSeekClient` (API compatible OpenAI, `POST {BASE_URL}/chat/completions`) ou `GeminiClient`
 (API Gemini de Google).
 
 L'IA extrait, **indépendamment de tout profil candidat**, les exigences structurées de l'annonce :

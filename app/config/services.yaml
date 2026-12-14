@@ -147,6 +147,12 @@ services:
             $apiKey: '%jobscan.llm.gemini.api_key%'
             $model: '%jobscan.llm.gemini.model%'
 
+    App\AI\Provider\DeepSeekClient:
+        arguments:
+            $httpClient: '@llm.retryable_http_client'
+            $apiKey: '%jobscan.llm.deepseek.api_key%'
+            $model: '%jobscan.llm.deepseek.model%'
+
     App\AI\Provider\LLMClientFactory:
         arguments:
             $providerName: '%jobscan.llm.provider%'

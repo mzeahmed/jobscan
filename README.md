@@ -3,12 +3,12 @@
 [![CI](https://github.com/mzeahmed/jobscan/actions/workflows/ci.yml/badge.svg)](https://github.com/mzeahmed/jobscan/actions/workflows/ci.yml)
 [![PHP Version](https://img.shields.io/badge/PHP-8.4+-777BB4?logo=php&logoColor=white)](https://github.com/mzeahmed/jobscan/blob/main/app/composer.json)
 [![Symfony](https://img.shields.io/badge/Symfony-8.1-000000?logo=symfony&logoColor=white)](https://symfony.com)
-[![Ollama](https://img.shields.io/badge/AI-Ollama%20%7C%20Gemini-1793D1)](https://ollama.com)
+[![Ollama](https://img.shields.io/badge/AI-Ollama%20%7C%20LM%20Studio%20%7C%20Gemini%20%7C%20DeepSeek-1793D1)](https://ollama.com)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](#license)
 
 Copilote de recherche d'emploi **auto-hébergé** : JOBSCAN collecte des offres (freelance ou CDI), les analyse avec le LLM de votre choix, les compare à votre profil, vous prévient sur Telegram et suit vos candidatures.
 
-Il fonctionne **gratuitement** : en local avec Ollama, sans aucune dépendance payante. Il n'envoie jamais rien à un recruteur.
+Il fonctionne **gratuitement** : en local avec Ollama, sans aucune dépendance payante. D'autres providers sont disponibles : LM Studio (local), Gemini et DeepSeek (API distantes). Il n'envoie jamais rien à un recruteur.
 
 Les réglages par défaut visent PHP / Symfony / WordPress, et s'adaptent à un autre métier sans toucher au code.
 
@@ -38,7 +38,7 @@ Providers → filtre + déduplication → SQLite → analyse LLM → scoring + m
 
 Une offre est **enregistrée avant d'être analysée** : la collecte ne dépend jamais du LLM, et une analyse échouée est reprise plus tard.
 
-**Stack :** PHP 8.4, Symfony 8.1, SQLite, React 19 (TypeScript), Docker, SearXNG, Telegram Bot API ; Ollama, LM Studio ou Gemini.
+**Stack :** PHP 8.4, Symfony 8.1, SQLite, React 19 (TypeScript), Docker, SearXNG, Telegram Bot API ; Ollama, LM Studio, Gemini ou DeepSeek.
 
 ## Démarrage avec Docker
 
@@ -71,7 +71,7 @@ Installation hors Docker, ports, cron et hooks : [Installation](docs/guides/INST
 Placez vos valeurs dans `app/.env.local` (ignoré par Git) :
 
 ```dotenv
-DEFAULT_LLM_PROVIDER=ollama      # ou lmstudio, gemini
+DEFAULT_LLM_PROVIDER=ollama      # ou lmstudio, gemini, deepseek
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_CHAT_ID=...
 ```

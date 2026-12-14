@@ -1389,6 +1389,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             api_key?: scalar|Param|null, // Default: ""
  *             model?: scalar|Param|null, // Default: "gemini-2.0-flash"
  *         },
+ *         deepseek?: array{
+ *             api_key?: scalar|Param|null, // Default: ""
+ *             model?: scalar|Param|null, // Default: "deepseek-flash"
+ *         },
  *     },
  * }
  * @psalm-type ConfigType = array{

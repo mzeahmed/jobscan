@@ -14,12 +14,13 @@ namespace App\AI\Provider;
 final readonly class LLMClientFactory
 {
     /**
-     * @param  string  $providerName  Moteur LLM à utiliser (`DEFAULT_LLM_PROVIDER` — `ollama`, `lmstudio` ou `gemini`)
+     * @param  string  $providerName  Moteur LLM à utiliser (`DEFAULT_LLM_PROVIDER` — `ollama`, `lmstudio`, `gemini` ou `deepseek`)
      */
     public function __construct(
         private OllamaClient $ollamaClient,
         private LMStudioClient $lmStudioClient,
         private GeminiClient $geminiClient,
+        private DeepSeekClient $deepSeekClient,
         private string $providerName,
     ) {
     }
@@ -30,8 +31,9 @@ final readonly class LLMClientFactory
             'ollama' => $this->ollamaClient,
             'lmstudio' => $this->lmStudioClient,
             'gemini' => $this->geminiClient,
+            'deepseek' => $this->deepSeekClient,
             default => throw new \InvalidArgumentException(\sprintf(
-                'Provider LLM inconnu : "%s". Valeurs supportées : "ollama", "lmstudio", "gemini".',
+                'Provider LLM inconnu : "%s". Valeurs supportées : "ollama", "lmstudio", "gemini", "deepseek".',
                 $this->providerName,
             )),
         };

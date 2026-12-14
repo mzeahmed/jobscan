@@ -10,7 +10,7 @@ Merci de l'intérêt porté au projet. Ce guide explique comment installer, lanc
 - Composer
 - Symfony CLI
 - SQLite
-- [Ollama](https://ollama.com/) avec un modèle téléchargé (recommandé), ou LM Studio / une clé Gemini
+- [Ollama](https://ollama.com/) avec un modèle téléchargé (recommandé), ou LM Studio / une clé Gemini ou DeepSeek
 - [SearXNG](https://docs.searxng.org/) en local ou via Docker
 
 ---

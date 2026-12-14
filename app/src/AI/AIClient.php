@@ -21,7 +21,7 @@ use App\AI\Extraction\InvalidExtractionException;
 
 /**
  * Extrait les exigences d'une annonce via un moteur LLM pluggable (`LLMClientInterface` — Ollama,
- * LM Studio ou Gemini, sélectionné par `DEFAULT_LLM_PROVIDER`, voir `LLMClientFactory`).
+ * LM Studio, Gemini ou DeepSeek, sélectionné par `DEFAULT_LLM_PROVIDER`, voir `LLMClientFactory`).
  *
  * L'extraction est **indépendante du profil candidat** : une annonce n'est analysée qu'une fois, quel
  * que soit le nombre de profils de recherche. Elle produit des `JobRequirements` (compétences exigées
@@ -174,7 +174,7 @@ final class AIClient
     }
 
     /**
-     * Envoie l'annonce au moteur LLM actif (Ollama, LM Studio ou Gemini) et valide sa réponse.
+     * Envoie l'annonce au moteur LLM actif (Ollama, LM Studio, Gemini ou DeepSeek) et valide sa réponse.
      *
      * Tente deux passes de décodage sur la réponse :
      *   1. `json_decode` direct sur le contenu brut

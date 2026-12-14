@@ -10,6 +10,12 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 
 ## [Unreleased]
 
+### 2026-12-14
+
+#### Added
+
+- DeepSeek comme moteur LLM (`DEFAULT_LLM_PROVIDER=deepseek`), traité comme un service distant pour la confidentialité du profil.
+
 ### 2026-11-27
 
 #### Added

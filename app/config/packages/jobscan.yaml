@@ -1,6 +1,6 @@
 jobscan:
     llm:
-        provider: '%env(DEFAULT_LLM_PROVIDER)%' # ollama | lmstudio | gemini
+        provider: '%env(DEFAULT_LLM_PROVIDER)%' # ollama | lmstudio | gemini | deepseek
 
         ollama:
             base_url: '%env(OLLAMA_BASE_URL)%'
@@ -14,7 +14,14 @@ jobscan:
             api_key: '%env(GEMINI_API_KEY)%'
             model: '%env(GEMINI_MODEL)%'
 
+        deepseek:
+            api_key: '%env(DEEPSEEK_API_KEY)%'
+            model: '%env(DEEPSEEK_MODEL)%'
+
 parameters:
+    # Valeurs par défaut : une installation existante sans ces variables continue de démarrer.
+    env(DEEPSEEK_API_KEY): ''
+    env(DEEPSEEK_MODEL): 'deepseek-flash'
     # Contrôles de santé (app:health:check) : seuils d'avertissement et d'état critique.
     app.health.provider_stale_hours: 12
     app.health.provider_failure_streak: 3

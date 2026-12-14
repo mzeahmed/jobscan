@@ -29,7 +29,7 @@ Ce contrôle **ne prouve pas** l'exactitude de chaque phrase (il ne repère ni u
 
 ## Confidentialité
 
-| | Moteur local (Ollama, LM Studio sur votre machine ou réseau privé) | Moteur distant (Gemini, adresse non locale) |
+| | Moteur local (Ollama, LM Studio sur votre machine ou réseau privé) | Moteur distant (Gemini, DeepSeek, adresse non locale) |
 |---|---|---|
 | Faits du profil envoyés | oui, avec `--llm` | **non**, sauf `ASSISTANT_ALLOW_REMOTE_LLM=true` dans `.env.local` |
 | Nom, email, téléphone, salaire, fichier de CV | jamais | jamais, même autorisé |

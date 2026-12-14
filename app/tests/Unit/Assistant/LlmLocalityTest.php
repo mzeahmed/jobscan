@@ -25,6 +25,7 @@ final class LlmLocalityTest extends TestCase
         yield 'nom d\'hôte inconnu' => ['ollama', 'http://gpu-server:11434/v1', false];
         yield 'gemini' => ['gemini', 'http://localhost', false];
         yield 'gemini en majuscules' => ['GEMINI', null, false];
+        yield 'deepseek' => ['deepseek', 'http://localhost', false];
         yield 'adresse absente' => ['ollama', null, false];
         yield 'adresse invalide' => ['ollama', 'pas une url', false];
         yield 'domaine imitant localhost' => ['ollama', 'http://localhost.evil.example/v1', false];
