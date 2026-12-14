@@ -8,7 +8,7 @@
 
 Copilote de recherche d'emploi **auto-hébergé** : JOBSCAN collecte des offres (freelance ou CDI), les analyse avec le LLM de votre choix, les compare à votre profil, vous prévient sur Telegram et suit vos candidatures.
 
-Il fonctionne **gratuitement** : en local avec Ollama, sans aucune dépendance payante. D'autres providers sont disponibles : LM Studio (local), Gemini et DeepSeek (API distantes). Il n'envoie jamais rien à un recruteur.
+Il fonctionne **gratuitement** : en local avec Ollama ou LM Studio, au choix, sans aucune dépendance payante. D'autres providers sont disponibles : Gemini et DeepSeek (API distantes). Il n'envoie jamais rien à un recruteur.
 
 Les réglages par défaut visent PHP / Symfony / WordPress, et s'adaptent à un autre métier sans toucher au code.
 
@@ -42,7 +42,7 @@ Une offre est **enregistrée avant d'être analysée** : la collecte ne dépend 
 
 ## Démarrage avec Docker
 
-Prérequis : Docker, [mkcert](https://github.com/FiloSottile/mkcert), PHP 8.4.1+, Composer, Symfony CLI et un LLM (Ollama recommandé).
+Prérequis : Docker, [mkcert](https://github.com/FiloSottile/mkcert), PHP 8.4.1+, Composer, Symfony CLI et un LLM (Ollama ou LM Studio en local).
 
 ```bash
 git clone https://github.com/mzeahmed/jobscan.git
