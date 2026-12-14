@@ -1,4 +1,4 @@
-.PHONY: email-inspect setup hosts help install build up up-fast down restart front-check front-e2e front-bash prod-up prod-up-workers prod-down prod-logs prod-ps logs ps bash console migrate run-pipeline jobs-analyze jobs-match jobs-priority jobs-explain jobs-decide jobs-stats jobs-export jobs-digest jobs-purge-preview jobs-purge applications application-track application-status application-cv assistant-draft cv-list cv-recommend profile-init profile-validate password-hash reminders-preview reminders telegram-poll health analytics report prospecting-init prospecting-validate prospecting-scan prospecting-distances prospecting-clean-preview prospecting-clean prospecting-work privacy-export privacy-erase privacy-oppose privacy-purge-preview privacy-purge privacy-forget llm-load llm-status alerts pipeline-logs audit quality lint lintf stan rector rectorf hard clean upstream-add sync-upstream sync-upstream-rebase push-fork test test-unit test-integration commit fix-perms
+.PHONY: email-inspect setup hosts help install build up up-fast down restart front-check front-e2e front-bash prod-up prod-up-workers prod-down prod-logs prod-ps logs ps bash console migrate db-reset run-pipeline jobs-analyze jobs-match jobs-priority jobs-explain jobs-decide jobs-stats jobs-export jobs-digest jobs-purge-preview jobs-purge applications application-track application-status application-cv assistant-draft cv-list cv-recommend profile-init profile-validate password-hash reminders-preview reminders telegram-poll health analytics report prospecting-init prospecting-validate prospecting-scan prospecting-distances prospecting-clean-preview prospecting-clean prospecting-work privacy-export privacy-erase privacy-oppose privacy-purge-preview privacy-purge privacy-forget llm-load llm-status alerts pipeline-logs audit quality lint lintf stan rector rectorf hard clean upstream-add sync-upstream sync-upstream-rebase push-fork test test-unit test-integration commit fix-perms
 
 COMPOSE = docker compose -f docker-compose.yml
 COMPOSE_PROD = docker compose -f docker-compose.prod.yml
@@ -17,6 +17,7 @@ LMSTUDIO_MODEL_KEY ?= qwen/qwen3-8b
 LMSTUDIO_MODEL_ID ?= qwen3:8b
 RESET ?= 0
 PIPELINE_ARGS ?=
+DB_FILE ?= $(CURDIR)/app/var/jobscan.db
 
 DOMAINS = jobscan.local app.jobscan.local searxng.local
 
@@ -142,6 +143,19 @@ migrate: ## Lance les migrations — Exemple : make migrate
 	@echo "$(YELLOW)Lancement des migrations...$(NO_COLOR)"
 	cd app && symfony console doctrine:migrations:migrate --no-interaction
 	@echo "$(GREEN)Migrations terminées$(NO_COLOR)"
+
+db-reset: ## Vide la base de données, après sauvegarde et double confirmation (destructif) — Exemple : make db-reset
+	@test -f "$(DB_FILE)" || { echo "$(RED)Base introuvable : $(DB_FILE)$(NO_COLOR)"; exit 1; }
+	@echo "$(RED)⚠️  Toutes les données seront effacées : offres, candidatures, entreprises, contacts, démarches et oppositions.$(NO_COLOR)"
+	@echo "Base : $(DB_FILE)"
+	@printf "Confirmation 1/2 — continuer ? [y/N] " && read ans && [ "$$ans" = "y" ] || { echo "$(YELLOW)Annulé.$(NO_COLOR)"; exit 1; }
+	@printf "Confirmation 2/2 — tapez SUPPRIMER : " && read ans && [ "$$ans" = "SUPPRIMER" ] || { echo "$(YELLOW)Annulé.$(NO_COLOR)"; exit 1; }
+	@backup="$(DB_FILE).backup-$$(date +%Y%m%d-%H%M%S)"; \
+	$(PHP) -r '$$db = new PDO("sqlite:" . $$argv[1]); $$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $$db->exec("VACUUM INTO " . $$db->quote($$argv[2]));' "$(DB_FILE)" "$$backup" \
+		&& echo "$(GREEN)Sauvegarde : $$backup$(NO_COLOR)"
+	cd app && DATABASE_URL="sqlite:///$(DB_FILE)" $(PHP) bin/console doctrine:schema:drop --full-database --force
+	cd app && DATABASE_URL="sqlite:///$(DB_FILE)" $(PHP) bin/console doctrine:migrations:migrate --no-interaction
+	@echo "$(GREEN)Base réinitialisée.$(NO_COLOR)"
 
 run-pipeline: ## Lance la pipeline JOBSCAN — Exemple : make run-pipeline RESET=1
 	@echo "$(YELLOW)Lancement de la pipeline JOBSCAN...$(NO_COLOR)"

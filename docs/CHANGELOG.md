@@ -18,6 +18,7 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 - Prospection : qualification en lot des sites enregistrés (tâche `qualification`).
 - Prospection : recherche assistée du site officiel par SearXNG, à confirmer.
 - Documentation : vision, architecture, reprise de JobReach.
+- `make db-reset` : vide la base après sauvegarde et double confirmation.
 
 #### Fixed
 
