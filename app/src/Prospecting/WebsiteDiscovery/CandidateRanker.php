@@ -23,8 +23,13 @@ final readonly class CandidateRanker
         'tripadvisor.com', 'tripadvisor.fr', 'linkedin.com', 'facebook.com', 'instagram.com', 'twitter.com', 'x.com', 'youtube.com',
         'tiktok.com', 'pinterest.com', 'viadeo.com', 'indeed.com', 'indeed.fr', 'glassdoor.com', 'glassdoor.fr', 'hellowork.com',
         'welcometothejungle.com', 'apec.fr', 'francetravail.fr', 'google.com', 'wikipedia.org', 'lefigaro.fr', 'lesechos.fr',
-        'capital.fr', 'journaldunet.com',
+        'capital.fr', 'journaldunet.com', 'dnb.com', 'infonet.fr', 'bottin.fr', 'xerfi.com', 'welipro.com', 'vie-economique.com',
+        'lescomptes.com', 'net1901.org', 'pagesentreprises.fr', 'jooble.org', 'meilleur-artisan.com', 'usinenouvelle.com',
+        'batiweb.com', 'engagement-jeunes.com', 'opqibi.com', 'cee.fr', 'bodacc.fr', 'legifrance.gouv.fr', 'scribd.com',
     ];
+
+    /** Sous-domaines de recrutement : on propose le site principal. */
+    private const string CAREER_SUBDOMAIN = '/^(?:jobs?|careers?|carri[e]res?|recrutement|emploi|talents?|join|cvcatcher)\.(?=[^.]+\.[^.]+)/';
 
     /** Mots qui n'identifient pas une entreprise. */
     private const array IGNORED_WORDS = [
@@ -62,6 +67,9 @@ final readonly class CandidateRanker
             }
 
             $host = strtolower($parts['host']);
+            $main = preg_replace(self::CAREER_SUBDOMAIN, '', $host) ?? $host;
+            $rewritten = $main !== $host;
+            $host = $main;
             $url = strtolower($parts['scheme']) . '://' . $host . '/';
             if (preg_match('/^[a-z0-9.-]+\.[a-z0-9-]{2,}$/', $host) !== 1 || filter_var($host, FILTER_VALIDATE_IP) !== false
                 || !$this->collection->allows($url) || DomainFilter::matches($url, [...self::NOT_OFFICIAL, ...$this->excludedDomains])) {
@@ -94,7 +102,7 @@ final readonly class CandidateRanker
                 $reasons[] = 'commune';
             }
 
-            if (in_array($parts['path'] ?? '', ['', '/'], true)) {
+            if (!$rewritten && in_array($parts['path'] ?? '', ['', '/'], true)) {
                 $reasons[] = 'homepage';
             }
 
@@ -104,12 +112,13 @@ final readonly class CandidateRanker
 
         $weights = ['domain_exact' => 5, 'domain_partial' => 3, 'title' => 2, 'commune' => 3, 'homepage' => 1];
         $score = static fn (array $reasons): int => array_sum(array_map(static fn (string $r): int => $weights[$r], $reasons));
-        uksort($found, static fn (string $a, string $b): int => [$score($found[$b]['reasons']), $a] <=> [$score($found[$a]['reasons']), $b]);
+        // Un domaine qui porte le nom passe toujours devant une page tierce qui ne fait que le citer.
+        $inDomain = static fn (array $reasons): bool => array_intersect($reasons, ['domain_exact', 'domain_partial']) !== [];
+        uksort($found, static fn (string $a, string $b): int => [$inDomain($found[$b]['reasons']), $score($found[$b]['reasons']), $a]
+            <=> [$inDomain($found[$a]['reasons']), $score($found[$a]['reasons']), $b]);
 
-        return array_values(array_map(static function (array $candidate): array {
-            $has = static fn (string $reason): bool => in_array($reason, $candidate['reasons'], true);
-            $domain = $has('domain_exact') || $has('domain_partial');
-            $confidence = $domain && $has('commune') ? 'high' : ($domain || $has('commune') ? 'medium' : 'low');
+        return array_values(array_map(static function (array $candidate) use ($inDomain): array {
+            $confidence = !$inDomain($candidate['reasons']) ? 'low' : (in_array('commune', $candidate['reasons'], true) ? 'high' : 'medium');
 
             return ['url' => $candidate['url'], 'title' => $candidate['title'], 'confidence' => $confidence, 'reasons' => $candidate['reasons']];
         }, array_slice($found, 0, self::MAX_CANDIDATES)));

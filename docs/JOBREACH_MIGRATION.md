@@ -43,7 +43,7 @@ Chemins relatifs à `app/src/` de chaque dépôt.
 |---|---|---|
 | A — consolidation | Documentation, mise en file atomique, redirections, entrepreneurs individuels, anciens boutons Telegram, Rector | Fait |
 | B — qualification en lot | Tâche `qualification`, API, écran | Fait, testé, non validé en réel |
-| C — découverte des sites | Client SearXNG, classement, API, écran | Fait, testé, non validé en réel |
+| C — découverte des sites | Client SearXNG, classement, API, écran | Fait, testé ; premier essai réel sur dix entreprises (classement corrigé ensuite) |
 
 **Critères B :** sites inconnus ou illisibles jamais notés ; succès non retraités par défaut ; résultat antérieur gardé en cas de panne ; site changé en cours de lecture jamais noté ; contrat de l'endpoint individuel conservé.
 
@@ -55,7 +55,7 @@ Mesurés le 14/12/2026 sur l'hôte (PHP 8.4.28, Node 20.20.2 ; la CI utilise Nod
 
 | Commande | Avant | Après |
 |---|---|---|
-| `make quality` | échec Rector (`DeepSeekClient`, introduit par `8ead2f4`) ; après correction, 1324 tests | vert, 1354 tests |
+| `make quality` | échec Rector (`DeepSeekClient`, introduit par `8ead2f4`) ; après correction, 1324 tests | vert, 1356 tests |
 | `make front-check` | vert | vert |
 | `make front-e2e` | 84 réussis | 88 réussis |
 | `make audit` | 2 avis moyens `nesbot/carbon` ; npm : 1 faible, 1 modéré, 1 critique (`cross-spawn`, Windows) | dépendances inchangées |

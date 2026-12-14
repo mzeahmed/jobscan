@@ -20,7 +20,7 @@ La prospection a été essayée le 27/11/2026 sur les vrais services Sirene, API
 
 ## Codé mais non validé en réel
 
-- [ ] Recherche assistée du site via une vraie instance SearXNG (pertinence des résultats non mesurée)
+- [ ] Recherche assistée du site : essayée le 14/12/2026 sur dix entreprises avec une vraie instance SearXNG, sites proposés non vérifiés un par un ; homonymes à l'étranger possibles
 - [ ] Qualification en lot sur de vrais sites, et cron de production
 - [ ] Accroche par LLM et rappels Telegram de prospection
 - [ ] DeepSeek avec une vraie clé

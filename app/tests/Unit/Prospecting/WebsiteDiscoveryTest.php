@@ -54,6 +54,26 @@ final class WebsiteDiscoveryTest extends TestCase
         self::assertSame([], $this->ranker()->rank('Alpha', 'Marseille', []));
     }
 
+    public function testAThirdPartyPageNeverComesBeforeADomainCarryingTheName(): void
+    {
+        $candidates = $this->ranker()->rank('Alpha Informatique', 'Aubagne', [
+            self::hit('https://media.example/', 'Alpha Informatique', 'à Aubagne'),
+            self::hit('https://www.alpha.fr/metiers', 'Nos métiers'),
+            self::hit('https://www.alpha.fr/equipe', 'Alpha Informatique'),
+        ]);
+
+        self::assertSame(['https://www.alpha.fr/', 'https://media.example/'], array_column($candidates, 'url'));
+        self::assertSame(['medium', 'low'], array_column($candidates, 'confidence'));
+    }
+
+    public function testARecruitmentSubdomainPointsToTheMainSite(): void
+    {
+        $candidates = $this->ranker()->rank('Alpha', null, [self::hit('https://jobs.alpha.com/', 'Alpha'), self::hit('https://cvcatcher.alpha.com/x', 'Alpha')]);
+
+        self::assertSame(['https://alpha.com/'], array_column($candidates, 'url'));
+        self::assertNotContains('homepage', $candidates[0]['reasons']);
+    }
+
     public function testTheSearchSendsOnlyTheQueryToYourInstance(): void
     {
         $response = new MockResponse((string) json_encode(['results' => [['url' => 'https://alpha.fr/', 'title' => 'Alpha'], ['title' => 'sans adresse']]]));
