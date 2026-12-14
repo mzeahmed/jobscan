@@ -27,6 +27,7 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 - Le nom d'un entrepreneur individuel ne part plus vers Telegram ni vers un LLM distant.
 - Un ancien bouton Telegram ne consigne plus une relance reportée.
 - Attribut `#[\Override]` manquant sur `DeepSeekClient`.
+- Ollama : la « réflexion » des modèles comme qwen3 est réellement désactivée (analyses bien plus rapides).
 
 ### 2026-11-27
 
