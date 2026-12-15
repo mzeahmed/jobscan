@@ -1,0 +1,47 @@
+# =============================================================================
+#  PROSPECTION — FICHIER D'EXEMPLE (valeurs fictives, à remplacer)
+#
+#  `php bin/console app:prospecting:init` le copie dans le dossier du profil
+#  (ignoré par Git). Contrôle : `php bin/console app:prospecting:validate`.
+# =============================================================================
+
+search:
+  point_reference: Marseille     # commune au centre de la recherche
+  radius_km: 20                  # 1 à 200
+  departments: ["13", "83"]      # entre guillemets
+  naf_codes: []                  # ex. ["62.01Z"] ; vide : liste informatique par défaut
+  include_town_halls: true
+  include_associations: true
+
+# Point de départ des trajets (app:prospecting:distances). Absent : le centre de `point_reference`.
+# Une adresse précise donne de meilleurs temps ; elle est envoyée à la BAN pour être située.
+#travel:
+#  origin: "1 rue Exemple, 13001 Marseille"
+
+# Variables acceptées : {salutation} {denomination} {poste} {accroche} {mon_nom}
+templates:
+  subject: "Candidature spontanée — {poste}"
+  body: |
+    {salutation},
+
+    {accroche}
+
+    Je me permets de vous adresser ma candidature au poste de {poste} au sein de {denomination}.
+
+    Cordialement,
+    {mon_nom}
+  # Facultatifs : message de relance, à copier vous-même.
+  follow_up_subject: "Relance — {poste}"
+  follow_up_body: |
+    {salutation},
+
+    Je me permets de revenir vers vous au sujet de ma candidature au poste de {poste} au sein de {denomination}.
+
+    Cordialement,
+    {mon_nom}
+
+# Délais proposés ; rien n'est planifié sans votre validation. Jamais pour une mairie.
+follow_up:
+  first_delay_days: 5
+  second_delay_days: 7
+  max: 2                         # 0 à 2

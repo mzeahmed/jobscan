@@ -11,7 +11,7 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  * Arbre de configuration du namespace `jobscan:` (`config/packages/jobscan.yaml`).
  *
  * Définit notamment `jobscan.llm.*`, qui pilote le choix du moteur LLM (Ollama,
- * LM Studio ou Gemini) sans jamais exposer ce choix au reste de l'application —
+ * LM Studio, Gemini ou DeepSeek) sans jamais exposer ce choix au reste de l'application —
  * voir `LLMClientFactory`.
  */
 final class Configuration implements ConfigurationInterface
@@ -50,6 +50,13 @@ final class Configuration implements ConfigurationInterface
                             ->children()
                                 ->scalarNode('api_key')->defaultValue('')->end()
                                 ->scalarNode('model')->defaultValue('gemini-2.0-flash')->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('deepseek')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->scalarNode('api_key')->defaultValue('')->end()
+                                ->scalarNode('model')->defaultValue('deepseek-flash')->end()
                             ->end()
                         ->end()
                     ->end()

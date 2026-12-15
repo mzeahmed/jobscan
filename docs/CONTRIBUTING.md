@@ -6,11 +6,11 @@ Merci de l'intérêt porté au projet. Ce guide explique comment installer, lanc
 
 ## Prérequis
 
-- PHP 8.4.1+ (contrainte de Symfony 8.1 ; voir [TROUBLESHOOTING.md](TROUBLESHOOTING.md) si le `php` par défaut de la machine est plus ancien)
+- PHP 8.4.1+ (contrainte de Symfony 8.1 ; voir [TROUBLESHOOTING.md](guides/TROUBLESHOOTING.md) si le `php` par défaut de la machine est plus ancien)
 - Composer
 - Symfony CLI
 - SQLite
-- [LM Studio](https://lmstudio.ai/) avec un modèle chargé (ex. `google/gemma-3-4b-it`)
+- [Ollama](https://ollama.com/) avec un modèle téléchargé (recommandé), ou LM Studio / une clé Gemini ou DeepSeek
 - [SearXNG](https://docs.searxng.org/) en local ou via Docker
 
 ---
@@ -26,14 +26,16 @@ make setup
 
 # Installer les dépendances
 cd app
+
+# .env est ignoré par Git : le créer depuis le modèle AVANT composer install
+cp .env.example .env
 composer install
 
-# Copier et adapter la configuration
-cp .env .env.local
-# → Renseigner TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, OLLAMA_BASE_URL, etc.
+# Surcharges propres à la machine (ignorées par Git)
+# → Renseigner TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, OLLAMA_BASE_URL, etc. dans .env.local
 
 # Créer la base de données et appliquer les migrations
-symfony console doctrine:migrations:migrate --no-interaction
+php bin/console doctrine:migrations:migrate --no-interaction
 ```
 
 ---
@@ -41,7 +43,7 @@ symfony console doctrine:migrations:migrate --no-interaction
 ## Lancer le pipeline
 
 ```bash
-# Exécution complète (RSS + SearXNG → IA → score → alerte)
+# Exécution complète (RSS + RemoteOK + SearXNG → IA → score → alerte)
 make run-pipeline
 
 # Ou directement
@@ -61,15 +63,15 @@ cd app && symfony console app:jobs:run
 2. **PHP-CS-Fixer** — vérifier le style de code (PSR-12 + règles projet)
 
    ```bash
-   make cs         # vérification
-   make csf        # correction automatique
+   make lint       # vérification
+   make lintf      # correction automatique
    ```
 
 3. **Rector** — vérifier les transformations de modernisation du code
 
    ```bash
-   make rector-check   # vérification
-   make rector         # application
+   make rector     # vérification (simulation)
+   make rectorf    # application
    ```
 
 4. **Tests** — placer les tests isolés dans `app/tests/Unit/` et les tests utilisant
@@ -87,7 +89,9 @@ cd app && symfony console app:jobs:run
 
 6. S'assurer que le pipeline tourne sans erreur en local.
 
-Le hook `pre-push` lance PHPStan automatiquement. Si le hook ne se déclenche pas, lancer `make setup`.
+La CI ([ci.yml](../.github/workflows/ci.yml)) ne se déclenche que sur les **pull requests vers `main`** : un push sur une autre branche n'est pas vérifié. Avant cela, lancez `make quality`, `make front-check` et `make front-e2e`.
+
+Les hooks lancent PHP-CS-Fixer et PHPStan au commit, puis PHPUnit au push. S'ils ne se déclenchent pas, lancer `make setup`.
 
 ---
 
@@ -106,25 +110,31 @@ Le hook `pre-push` lance PHPStan automatiquement. Si le hook ne se déclenche pa
 
 ## Ajouter un provider
 
-Un provider implémente `JobProviderInterface` et retourne un tableau de `JobDTO`.
+Un provider implémente `App\Provider\JobProviderInterface` et retourne des `JobDto`. Il ne propage jamais d'exception vers le pipeline.
 
 ```php
-// src/Service/Provider/MonProvider.php
+// app/src/Provider/MonProvider.php
 final class MonProvider implements JobProviderInterface
 {
+    public function name(): string
+    {
+        return 'mon-provider';
+    }
+
+    public function isHealthy(): bool
+    {
+        // Sonde légère : false si la source est injoignable
+    }
+
+    /** @return JobDto[] */
     public function fetch(): array
     {
-        // Récupérer et retourner des JobDTO
+        // Récupérer et retourner des JobDto
     }
 }
 ```
 
-Taguer le service dans `config/services.yaml` :
-
-```yaml
-App\Service\Provider\MonProvider:
-    tags: ['app.job_provider']
-```
+Le service est tagué `app.job_provider` automatiquement (`_instanceof` dans `config/services.yaml`) : seuls ses arguments, s'il en a, sont à déclarer.
 
 ---
 

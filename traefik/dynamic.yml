@@ -1,7 +1,7 @@
 http:
   routers:
     jobscan:
-      rule: Host(`jobscan.local`)
+      rule: Host(`jobscan.local`) || Host(`app.jobscan.local`)
       entryPoints:
         - websecure
       service: jobscan

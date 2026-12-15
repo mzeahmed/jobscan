@@ -1,14 +1,23 @@
 # yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
 
 parameters:
+    app.ats.lever_default_region: global
+    app.email.default_port: 993
+    app.email.default_encryption: ssl
+    app.email.default_authentication: plain
+    app.email.default_folder: INBOX
+    app.email.default_validate_certificate: true
+    app.france_travail.scope: !php/const App\Provider\FranceTravailProvider::DEFAULT_SCOPE
+    app.france_travail.token_url: !php/const App\Provider\FranceTravailProvider::DEFAULT_TOKEN_URL
+    app.france_travail.api_url: !php/const App\Provider\FranceTravailProvider::DEFAULT_API_URL
     telegram.bot_token: '%env(TELEGRAM_BOT_TOKEN)%'
     telegram.chat_id: '%env(TELEGRAM_CHAT_ID)%'
     app.job_feed_urls:
         - '%env(default::JOB_FEED_URL_1)%'
         - '%env(default::JOB_FEED_URL_2)%'
-#        - '%env(default::JOB_FEED_URL_3)%'
-#        - '%env(default::JOB_FEED_URL_4)%'
-#        - '%env(default::JOB_FEED_URL_5)%'
+        - '%env(default::JOB_FEED_URL_3)%'
+        - '%env(default::JOB_FEED_URL_4)%'
+        - '%env(default::JOB_FEED_URL_5)%'
 
 services:
     _defaults:
@@ -18,6 +27,10 @@ services:
     _instanceof:
         App\Provider\JobProviderInterface:
             tags: ['app.job_provider']
+        App\Prospecting\TaskInterface:
+            tags: ['app.prospecting_task']
+        App\Email\Parser\EmailParserInterface:
+            tags: ['app.email_parser']
 
     App\:
         resource: '../src/'
@@ -29,6 +42,19 @@ services:
         arguments:
             $providers: !tagged_iterator app.job_provider
             $environment: '%kernel.environment%'
+            $analysisLimit: '%app.profile.analysis_batch_limit%'
+
+    App\Command\ValidateProfileCommand:
+        arguments:
+            $examplesDirectory: '%kernel.project_dir%/config/profile'
+
+    App\Command\InitProfileCommand:
+        arguments:
+            $examplesDirectory: '%kernel.project_dir%/config/profile'
+
+    App\Command\AnalyzeJobsCommand:
+        arguments:
+            $defaultLimit: '%app.profile.analysis_batch_limit%'
 
     App\Notification\TelegramNotifier:
         arguments:
@@ -36,6 +62,52 @@ services:
             $chatId: '%telegram.chat_id%'
             $maxAttempts: '%app.profile.telegram_max_attempts%'
             $initialRetryDelayMs: '%app.profile.telegram_initial_retry_delay_ms%'
+
+    App\Health\HealthThresholds:
+        arguments:
+            $providerStaleHours: '%app.health.provider_stale_hours%'
+            $providerFailureStreak: '%app.health.provider_failure_streak%'
+            $analysisPendingWarning: '%app.health.analysis_pending_warning%'
+            $analysisOldestHours: '%app.health.analysis_oldest_hours%'
+            $fallbackSharePercent: '%app.health.fallback_share_percent%'
+            $notificationLagHours: '%app.health.notification_lag_hours%'
+            $reminderLagHours: '%app.health.reminder_lag_hours%'
+            $diskWarningPercent: '%app.health.disk_warning_percent%'
+            $diskCriticalPercent: '%app.health.disk_critical_percent%'
+            $priorityThreshold: '%app.notifications.priority_threshold%'
+            $maxAgeDays: '%app.notifications.max_age_days%'
+
+    App\Health\HealthService:
+        arguments:
+            $projectDir: '%kernel.project_dir%'
+            $prospecting: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
+
+    App\Health\HealthStateStore:
+        arguments:
+            $file: '%kernel.project_dir%/var/health.state'
+
+    App\Telegram\TelegramBot:
+        arguments:
+            $botToken: '%telegram.bot_token%'
+
+    App\Telegram\UpdateAuthorizer:
+        arguments:
+            $chatId: '%telegram.chat_id%'
+            $allowedUserIds: '%env(default:app.telegram.empty:TELEGRAM_ALLOWED_USER_IDS)%'
+
+    App\Telegram\OffsetStore:
+        arguments:
+            $file: '%kernel.project_dir%/var/telegram.offset'
+
+    App\Notification\NotificationPolicy:
+        arguments:
+            $priorityThreshold: '%app.notifications.priority_threshold%'
+            $interestingThreshold: '%app.notifications.interesting_threshold%'
+            $secondaryThreshold: '%app.notifications.secondary_threshold%'
+            $interestingMode: '%app.notifications.interesting_mode%'
+            $secondaryMode: '%app.notifications.secondary_mode%'
+            $digestMaxItems: '%app.notifications.digest_max_items%'
+            $maxAgeDays: '%app.notifications.max_age_days%'
 
     App\Notification\Notifier:
         arguments:
@@ -75,6 +147,12 @@ services:
             $apiKey: '%jobscan.llm.gemini.api_key%'
             $model: '%jobscan.llm.gemini.model%'
 
+    App\AI\Provider\DeepSeekClient:
+        arguments:
+            $httpClient: '@llm.retryable_http_client'
+            $apiKey: '%jobscan.llm.deepseek.api_key%'
+            $model: '%jobscan.llm.deepseek.model%'
+
     App\AI\Provider\LLMClientFactory:
         arguments:
             $providerName: '%jobscan.llm.provider%'
@@ -83,6 +161,92 @@ services:
         class: App\AI\Provider\LLMClientInterface
         factory: ['@App\AI\Provider\LLMClientFactory', 'create']
 
+    App\AI\Extraction\PromptBuilder:
+        arguments:
+            $taskPrompt: '%app.ai_system_prompt%'
+
+    App\Security\UiUserProvider:
+        arguments:
+            $username: '%env(default:app.ui.default_user:JOBSCAN_UI_USER)%'
+            $passwordHash: '%env(default:app.ui.default_hash:JOBSCAN_UI_PASSWORD_HASH)%'
+
+    # API : secret de signature des jetons d'accès (JOBSCAN_API_JWT_SECRET, 32 caractères minimum : `openssl rand -hex 32`).
+    # Vide ou trop court : la connexion à l'API répond 503, jamais « ouverte ».
+    App\Api\Identity\Token\AccessTokenService:
+        arguments:
+            $secret: '%env(default:app.api.jwt_secret_default:JOBSCAN_API_JWT_SECRET)%'
+            $ttl: 900
+
+    App\Api\Identity\Token\RefreshTokenService:
+        arguments:
+            $ttl: 2592000
+
+    # Prospection (candidature spontanée) : désactivée tant que PROSPECTING_ENABLED n'est pas à true.
+    App\Prospecting\RunWorker:
+        arguments:
+            $tasks: !tagged_iterator app.prospecting_task
+
+    App\Prospecting\Config\ProspectingSettingsLoader:
+        arguments:
+            $directory: '%app.profile.directory%'
+
+    App\Prospecting\Sirene\SireneClient:
+        arguments:
+            $apiKey: '%env(default:app.prospecting.empty:INSEE_TOKEN)%'
+
+    App\Prospecting\WebsiteDiscovery\SearchClient:
+        arguments:
+            $baseUrl: '%env(SEARXNG_URL)%'
+
+    App\Prospecting\WebsiteDiscovery\CandidateRanker:
+        arguments:
+            $excludedDomains: '%app.profile.excluded_platform_domains%'
+
+    App\Prospecting\ProspectingModule:
+        arguments:
+            $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
+
+    App\Prospecting\Outreach\HookWriter:
+        arguments:
+            $client: '@llm.client'
+            $knownStack: '%app.profile.known_stack%'
+
+    App\Reminder\OutreachReminder:
+        arguments:
+            $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
+
+    App\Prospecting\Qualification\QualificationService:
+        arguments:
+            $knownStack: '%app.profile.known_stack%'
+
+    App\Prospecting\Travel\DistanceTask:
+        arguments:
+            $pauseSeconds: 0.25
+
+    App\Command\ProspectingWorkCommand:
+        arguments:
+            $enabled: '%env(bool:default:app.prospecting.enabled_default:PROSPECTING_ENABLED)%'
+
+    App\Command\ProspectingInitCommand:
+        arguments:
+            $examplesDirectory: '%kernel.project_dir%/config/profile'
+
+    App\Assistant\LlmDraftWriter:
+        arguments:
+            $client: '@llm.client'
+
+    App\Assistant\PrivacyGate:
+        arguments:
+            $provider: '%jobscan.llm.provider%'
+            $baseUrls:
+                ollama: '%jobscan.llm.ollama.base_url%'
+                lmstudio: '%jobscan.llm.lmstudio.base_url%'
+            $allowRemote: '%env(bool:default:app.assistant.allow_remote_default:ASSISTANT_ALLOW_REMOTE_LLM)%'
+
+    App\Assistant\ApplicationAssistant:
+        arguments:
+            $knownStack: '%app.profile.known_stack%'
+
     App\AI\AIClient:
         arguments:
             $provider: '@llm.client'
@@ -90,6 +254,7 @@ services:
             $systemPrompt: '%app.ai_system_prompt%'
             $knownStack: '%app.profile.known_stack%'
             $recentJobDays: '%app.profile.recent_job_days%'
+            $maxInputChars: '%app.profile.ai_max_input_chars%'
 
     App\Provider\RsFeedProvider:
         arguments:
@@ -99,6 +264,91 @@ services:
     App\Provider\RemoteOkProvider:
         arguments:
             $apiUrl: '%env(REMOTEOK_API_URL)%'
+        tags: ['app.job_provider']
+
+    App\Provider\FranceTravailProvider:
+        arguments:
+            $cache: '@cache.app'
+            $enabled: '%env(bool:default::FRANCE_TRAVAIL_ENABLED)%'
+            $clientId: '%env(default::FRANCE_TRAVAIL_CLIENT_ID)%'
+            $clientSecret: '%env(default::FRANCE_TRAVAIL_CLIENT_SECRET)%'
+            $scope: '%env(default:app.france_travail.scope:FRANCE_TRAVAIL_SCOPE)%'
+            $tokenUrl: '%env(default:app.france_travail.token_url:FRANCE_TRAVAIL_TOKEN_URL)%'
+            $apiUrl: '%env(default:app.france_travail.api_url:FRANCE_TRAVAIL_API_URL)%'
+            $keywords: '%env(csv:default:app.profile.empty_csv:FRANCE_TRAVAIL_KEYWORDS)%'
+            $departments: '%env(csv:default:app.profile.empty_csv:FRANCE_TRAVAIL_DEPARTMENTS)%'
+            $maxPages: '%app.profile.france_travail_max_pages%'
+            $pageSize: '%app.profile.france_travail_page_size%'
+            $lookbackDays: '%app.profile.france_travail_lookback_days%'
+            $minRequestIntervalMs: '%app.profile.france_travail_min_request_interval_ms%'
+        tags: ['app.job_provider']
+
+    App\Email\ImapEmailClient:
+        arguments:
+            $host: '%env(string:default::EMAIL_IMAP_HOST)%'
+            $port: '%env(int:default:app.email.default_port:EMAIL_IMAP_PORT)%'
+            $encryption: '%env(default:app.email.default_encryption:EMAIL_IMAP_ENCRYPTION)%'
+            $username: '%env(string:default::EMAIL_IMAP_USERNAME)%'
+            $password: '%env(string:default::EMAIL_IMAP_PASSWORD)%'
+            $authentication: '%env(default:app.email.default_authentication:EMAIL_IMAP_AUTH)%'
+            $folder: '%env(default:app.email.default_folder:EMAIL_IMAP_FOLDER)%'
+            $validateCertificate: '%env(bool:default:app.email.default_validate_certificate:EMAIL_IMAP_VALIDATE_CERT)%'
+
+    App\Email\EmailClientInterface: '@App\Email\ImapEmailClient'
+
+    App\Email\Parser\GenericEmailParser:
+        arguments:
+            $senderDomains: '%env(csv:default:app.profile.empty_csv:EMAIL_GENERIC_SENDER_DOMAINS)%'
+            $linkDomains: '%env(csv:default:app.profile.empty_csv:EMAIL_GENERIC_LINK_DOMAINS)%'
+
+    App\Email\EmailJobProvider:
+        arguments:
+            $parsers: !tagged_iterator app.email_parser
+            $enabled: '%env(bool:default::EMAIL_ENABLED)%'
+            $lookbackDays: '%app.profile.email_lookback_days%'
+            $maxMessages: '%app.profile.email_max_messages%'
+        tags: ['app.job_provider']
+
+    App\Provider\Ats\GreenhouseProvider:
+        arguments:
+            $boards: '%env(csv:default:app.profile.empty_csv:GREENHOUSE_BOARDS)%'
+            $minRequestIntervalMs: '%app.profile.ats_min_request_interval_ms%'
+        tags: ['app.job_provider']
+
+    App\Provider\Ats\LeverProvider:
+        arguments:
+            $boards: '%env(csv:default:app.profile.empty_csv:LEVER_BOARDS)%'
+            $minRequestIntervalMs: '%app.profile.ats_min_request_interval_ms%'
+            $region: '%env(default:app.ats.lever_default_region:LEVER_REGION)%'
+            $pageSize: '%app.profile.lever_page_size%'
+            $maxPages: '%app.profile.lever_max_pages%'
+        tags: ['app.job_provider']
+
+    App\Provider\Ats\AshbyProvider:
+        arguments:
+            $boards: '%env(csv:default:app.profile.empty_csv:ASHBY_BOARDS)%'
+            $minRequestIntervalMs: '%app.profile.ats_min_request_interval_ms%'
+        tags: ['app.job_provider']
+
+    App\Provider\Ats\RecruiteeProvider:
+        arguments:
+            $boards: '%env(csv:default:app.profile.empty_csv:RECRUITEE_BOARDS)%'
+            $minRequestIntervalMs: '%app.profile.ats_min_request_interval_ms%'
+        tags: ['app.job_provider']
+
+    App\Provider\Ats\WorkableProvider:
+        arguments:
+            $boards: '%env(csv:default:app.profile.empty_csv:WORKABLE_BOARDS)%'
+            $minRequestIntervalMs: '%app.profile.ats_min_request_interval_ms%'
+        tags: ['app.job_provider']
+
+    App\Provider\Ats\SmartRecruitersProvider:
+        arguments:
+            $boards: '%env(csv:default:app.profile.empty_csv:SMARTRECRUITERS_BOARDS)%'
+            $minRequestIntervalMs: '%app.profile.ats_min_request_interval_ms%'
+            $pageSize: '%app.profile.smartrecruiters_page_size%'
+            $maxPages: '%app.profile.smartrecruiters_max_pages%'
+            $maxDetails: '%app.profile.smartrecruiters_max_details%'
         tags: ['app.job_provider']
 
     App\Provider\SearxNoiseFilter:
@@ -120,6 +370,41 @@ services:
             $noiseFilter: '@App\Provider\SearxNoiseFilter'
         tags: [ 'app.job_provider' ]
 
+    App\Profile\ProfileLoader:
+        arguments:
+            $directory: '%app.profile.directory%'
+            $defaultWeights: '%app.profile.match_weights%'
+            $defaultMinMatchScore: '%app.profile.default_min_match_score%'
+
+    App\Provider\CollectionPolicy:
+        arguments:
+            $blockedDomains: '%app.profile.collection_blocked_domains%'
+
+    App\Analysis\AnalysisRetryPolicy:
+        arguments:
+            $maxAttempts: '%app.profile.analysis_max_attempts%'
+            $initialDelayMinutes: '%app.profile.analysis_initial_delay_minutes%'
+            $multiplier: '%app.profile.analysis_retry_multiplier%'
+            $maxDelayMinutes: '%app.profile.analysis_max_delay_minutes%'
+
+    App\Matching\MatchScorer:
+        arguments:
+            $skillAliases: '%app.profile.skill_aliases%'
+            $seniorityYears: '%app.profile.seniority_years%'
+            $minCoverage: '%app.profile.match_min_coverage%'
+
+    App\Matching\PriorityCalculator:
+        arguments:
+            $matchWeight: '%app.profile.priority_match_weight%'
+            $freshnessWeight: '%app.profile.priority_freshness_weight%'
+
+    App\Scoring\FreshnessScorer:
+        arguments:
+            $bands: '%app.profile.freshness_bands%'
+            $olderScore: '%app.profile.freshness_older_score%'
+            $unknownScore: '%app.profile.freshness_unknown_score%'
+            $lowConfidenceCap: '%app.profile.freshness_low_confidence_cap%'
+
     App\Processor\JobProcessor:
         arguments:
             $filterKeywords: '%app.profile.filter_keywords%'
@@ -131,3 +416,8 @@ services:
     App\Scoring\Scoring:
         arguments:
             $scoringConfig: '%app.profile.scoring%'
+
+when@test:
+    services:
+        limiter.test_storage:
+            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage

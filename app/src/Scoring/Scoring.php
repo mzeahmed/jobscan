@@ -65,7 +65,7 @@ final readonly class Scoring
         $text = strtolower($job->title . ' ' . $job->description);
 
         foreach ($config['keywords'] as $keyword => $points) {
-            if (str_contains($text, $keyword)) {
+            if (KeywordMatcher::contains($text, (string) $keyword)) {
                 $score += $points;
             }
         }
@@ -114,7 +114,7 @@ final readonly class Scoring
         $stack = array_map(strtolower(...), $ai->stack);
 
         foreach ($config['title_keywords'] as $keyword => $points) {
-            if (str_contains($title, $keyword)) {
+            if (KeywordMatcher::contains($title, (string) $keyword)) {
                 $score += $points;
                 $breakdown[] = sprintf('%+d (%s titre)', $points, $keyword);
             }

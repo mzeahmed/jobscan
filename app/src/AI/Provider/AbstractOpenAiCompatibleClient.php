@@ -9,10 +9,10 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Base commune aux moteurs LLM locaux exposant une API compatible OpenAI
- * (`/chat/completions`) : Ollama et LM Studio.
+ * Base commune aux moteurs LLM exposant une API compatible OpenAI
+ * (`/chat/completions`) : Ollama, LM Studio et DeepSeek.
  *
- * Ces serveurs locaux ne valident pas la clé d'API — un jeton factice suffit.
+ * Les serveurs locaux ne valident pas la clé d'API — un jeton factice suffit.
  */
 abstract class AbstractOpenAiCompatibleClient implements LLMClientInterface
 {
@@ -23,6 +23,7 @@ abstract class AbstractOpenAiCompatibleClient implements LLMClientInterface
         private readonly LoggerInterface $logger,
         private readonly string $apiBase,
         private readonly string $model,
+        private readonly string $apiKey = self::DUMMY_API_KEY,
     ) {
     }
 
@@ -36,7 +37,7 @@ abstract class AbstractOpenAiCompatibleClient implements LLMClientInterface
             $response = $this->httpClient
                 ->request('POST', rtrim($this->apiBase, '/') . '/chat/completions', [
                     'headers' => [
-                        'Authorization' => 'Bearer ' . self::DUMMY_API_KEY,
+                        'Authorization' => 'Bearer ' . $this->apiKey,
                         'Content-Type' => 'application/json',
                     ],
                     'json' => [
@@ -46,8 +47,8 @@ abstract class AbstractOpenAiCompatibleClient implements LLMClientInterface
                             ['role' => 'user', 'content' => $userText],
                         ],
                         'temperature' => 0,
-                        'max_tokens' => 1024,
-                        'think' => false,
+                        'max_tokens' => 2048,
+                        ...$this->extraPayload(),
                     ],
                     'timeout' => 120,
                     'max_duration' => 120,
@@ -82,6 +83,16 @@ abstract class AbstractOpenAiCompatibleClient implements LLMClientInterface
 
             return null;
         }
+    }
+
+    /**
+     * Paramètres propres au moteur, ajoutés au corps de la requête.
+     *
+     * @return array<string, mixed>
+     */
+    protected function extraPayload(): array
+    {
+        return ['think' => false];
     }
 
     private function logRecoveryAfterRetry(ResponseInterface $response): void

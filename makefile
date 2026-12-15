@@ -1,7 +1,11 @@
-.PHONY: help setup hosts build up down logs bash migrate run-pipeline llm-load llm-status alerts fix-perms test test-unit test-integration
+.PHONY: email-inspect setup hosts help install build up up-fast down restart front-check front-e2e front-bash prod-up prod-up-workers prod-down prod-logs prod-ps logs ps bash console migrate db-reset run-pipeline jobs-analyze jobs-match jobs-priority jobs-explain jobs-decide jobs-stats jobs-export jobs-digest jobs-purge-preview jobs-purge applications application-track application-status application-cv assistant-draft cv-list cv-recommend profile-init profile-validate password-hash reminders-preview reminders telegram-poll health analytics report prospecting-init prospecting-validate prospecting-scan prospecting-distances prospecting-clean-preview prospecting-clean prospecting-work privacy-export privacy-erase privacy-oppose privacy-purge-preview privacy-purge privacy-forget llm-load llm-status alerts pipeline-logs audit quality lint lintf stan rector rectorf hard clean upstream-add sync-upstream sync-upstream-rebase push-fork test test-unit test-integration commit fix-perms
 
 COMPOSE = docker compose -f docker-compose.yml
-COMPOSE_PROD = docker compose -f docker-compose.yml -f docker-compose.prod.yml
+COMPOSE_PROD = docker compose -f docker-compose.prod.yml
+
+# Le conteneur de développement tourne sous votre identifiant (voir docker-compose.yml) : rien n'appartient à root.
+export HOST_UID ?= $(shell id -u)
+export HOST_GID ?= $(shell id -g)
 
 # Le projet requiert PHP >= 8.4.1 : on prend php8.4 s'il existe, sinon le php par défaut.
 # Surchargeable : make run-pipeline PHP=php8.5
@@ -13,8 +17,9 @@ LMSTUDIO_MODEL_KEY ?= qwen/qwen3-8b
 LMSTUDIO_MODEL_ID ?= qwen3:8b
 RESET ?= 0
 PIPELINE_ARGS ?=
+DB_FILE ?= $(CURDIR)/app/var/jobscan.db
 
-DOMAINS = jobscan.local searxng.local
+DOMAINS = jobscan.local app.jobscan.local searxng.local
 
 RED=\033[0;31m
 GREEN=\033[0;32m
@@ -23,6 +28,8 @@ BLUE=\033[0;34m
 NO_COLOR=\033[0m
 
 SCRIPTS_DIR=./app/tools/scripts
+
+##@ Mise en route
 
 setup: ## Configure le dépôt (git hooks, etc.) — Exemple : make setup
 	git config core.hooksPath .githooks
@@ -43,9 +50,14 @@ help: ## Affiche la liste des commandes disponibles — Exemple : make help
 	@echo ""
 	@echo "Usage: make [target]"
 	@echo "--------------------------------------------"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf " %-28s %s\n", $$1, $$2}'
+	@awk 'BEGIN {FS = ":.*?## "} /^##@ / {printf "\n%s\n", substr($$0, 5)} /^[a-zA-Z0-9_-]+:.*?## / {printf "  %-28s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo ""
+
+##@ Installation et conteneurs
+
+install: ## Installe les dépendances PHP et front
+	cd app && $(COMPOSER) install
+	cd frontend && npm ci
 
 build: ## Build les conteneurs — Exemple : make build
 	@echo "$(YELLOW)Construction des conteneurs...$(NO_COLOR)"
@@ -57,7 +69,7 @@ up: build ## Démarre les conteneurs — Exemple : make up
 	$(COMPOSE) up -d
 	@echo "$(GREEN)Conteneurs démarrés$(NO_COLOR)"
 	@echo "$(BLUE)Dashboard Traefik: http://localhost:9080$(NO_COLOR)"
-	@echo "$(BLUE)Application: https://jobscan.local:8443/job$(NO_COLOR)"
+	@echo "$(BLUE)Application: https://jobscan.local:8443$(NO_COLOR)"
 	@echo "$(BLUE)SearXNG: https://searxng.local:8443$(NO_COLOR)"
 
 up-fast: ## Démarre sans rebuild — Exemple : make up-fast
@@ -65,7 +77,7 @@ up-fast: ## Démarre sans rebuild — Exemple : make up-fast
 	$(COMPOSE) up -d
 	@echo "$(GREEN)Conteneurs démarrés$(NO_COLOR)"
 	@echo "$(BLUE)Dashboard Traefik: http://localhost:9080$(NO_COLOR)"
-	@echo "$(BLUE)Application: https://jobscan.local:8443/job$(NO_COLOR)"
+	@echo "$(BLUE)Application: https://jobscan.local:8443$(NO_COLOR)"
 	@echo "$(BLUE)SearXNG: https://searxng.local:8443$(NO_COLOR)"
 
 down: ## Stop les conteneurs — Exemple : make down
@@ -74,6 +86,37 @@ down: ## Stop les conteneurs — Exemple : make down
 	@echo "$(GREEN)Conteneurs arrêtés$(NO_COLOR)"
 
 restart: down up ## Redémarre les conteneurs — Exemple : make restart
+
+##@ Front
+
+front-check: ## Front React : types, lint, format et build — Exemple : make front-check
+	cd frontend && npm run typecheck && npm run lint && npm run format:check && npm run build
+
+front-e2e: ## Front React : tests de bout en bout (build de production, API simulée) — Exemple : make front-e2e
+	cd frontend && npm run e2e
+
+front-bash: ## Accède au conteneur du front — Exemple : make front-bash
+	docker exec -it jobscan_frontend sh
+
+##@ Déploiement autonome
+
+prod-up: ## Déploiement autonome : web seul — Exemple : make prod-up
+	$(COMPOSE_PROD) up -d --build
+	@echo "$(BLUE)Application : http://127.0.0.1:$${JOBSCAN_HTTP_PORT:-8088}/ (derrière votre proxy HTTPS)$(NO_COLOR)"
+
+prod-up-workers: ## Déploiement autonome avec planification et boutons Telegram — Exemple : make prod-up-workers
+	$(COMPOSE_PROD) --profile workers up -d --build
+
+prod-down: ## Arrête le déploiement autonome (les données sont conservées) — Exemple : make prod-down
+	$(COMPOSE_PROD) --profile workers down
+
+prod-logs: ## Journaux du déploiement autonome — Exemple : make prod-logs
+	$(COMPOSE_PROD) --profile workers logs -f
+
+prod-ps: ## Conteneurs du déploiement autonome — Exemple : make prod-ps
+	$(COMPOSE_PROD) --profile workers ps
+
+##@ Journaux et accès
 
 logs: ## Logs des conteneurs — Exemple : make logs
 	@echo "$(YELLOW)Affichage des logs...$(NO_COLOR)"
@@ -91,6 +134,8 @@ bash: ## Accède au container app — Exemple : make bash
 # SYMFONY
 # ========================
 
+##@ Symfony
+
 console: ## Affiche les commandes Symfony — Exemple : make console
 	cd app && symfony console $(filter-out $@,$(MAKECMDGOALS))
 
@@ -99,10 +144,180 @@ migrate: ## Lance les migrations — Exemple : make migrate
 	cd app && symfony console doctrine:migrations:migrate --no-interaction
 	@echo "$(GREEN)Migrations terminées$(NO_COLOR)"
 
+db-reset: ## Vide la base de données, après sauvegarde et double confirmation (destructif) — Exemple : make db-reset
+	@test -f "$(DB_FILE)" || { echo "$(RED)Base introuvable : $(DB_FILE)$(NO_COLOR)"; exit 1; }
+	@echo "$(RED)⚠️  Toutes les données seront effacées : offres, candidatures, entreprises, contacts, démarches et oppositions.$(NO_COLOR)"
+	@echo "Base : $(DB_FILE)"
+	@printf "Confirmation 1/2 — continuer ? [y/N] " && read ans && [ "$$ans" = "y" ] || { echo "$(YELLOW)Annulé.$(NO_COLOR)"; exit 1; }
+	@printf "Confirmation 2/2 — tapez SUPPRIMER : " && read ans && [ "$$ans" = "SUPPRIMER" ] || { echo "$(YELLOW)Annulé.$(NO_COLOR)"; exit 1; }
+	@backup="$(DB_FILE).backup-$$(date +%Y%m%d-%H%M%S)"; \
+	$(PHP) -r '$$db = new PDO("sqlite:" . $$argv[1]); $$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $$db->exec("VACUUM INTO " . $$db->quote($$argv[2]));' "$(DB_FILE)" "$$backup" \
+		&& echo "$(GREEN)Sauvegarde : $$backup$(NO_COLOR)"
+	cd app && DATABASE_URL="sqlite:///$(DB_FILE)" $(PHP) bin/console doctrine:schema:drop --full-database --force
+	cd app && DATABASE_URL="sqlite:///$(DB_FILE)" $(PHP) bin/console doctrine:migrations:migrate --no-interaction
+	@echo "$(GREEN)Base réinitialisée.$(NO_COLOR)"
+
 run-pipeline: ## Lance la pipeline JOBSCAN — Exemple : make run-pipeline RESET=1
 	@echo "$(YELLOW)Lancement de la pipeline JOBSCAN...$(NO_COLOR)"
 	cd app && $(PHP) bin/console app:jobs:run $(if $(filter 1 true yes,$(RESET)),--reset,) $(PIPELINE_ARGS)
 	@echo "$(GREEN)Pipeline JOBSCAN terminée$(NO_COLOR)"
+
+# Commandes de l'application, lancées sur l'hôte. Options supplémentaires : ARGS="--help".
+APP = cd app && $(PHP) bin/console
+
+# Une valeur obligatoire doit être donnée sur la ligne de commande : une variable d'environnement du même nom
+# (EMAIL, STATUS…) ne doit jamais être prise à sa place.
+need = @test "$(origin $(1))" = "command line" -a -n "$($(1))" || { echo "$(RED)Usage : make $@ $(2)$(NO_COLOR)"; exit 1; }
+confirm = @printf "$(RED)$(1) [y/N] $(NO_COLOR)"; read ans && [ "$$ans" = "y" ] || { echo "Annulé."; exit 1; }
+
+##@ Offres
+
+jobs-analyze: ## Analyse les offres en attente — Exemple : make jobs-analyze ARGS="--limit=100"
+	$(APP) app:jobs:analyze $(ARGS)
+
+jobs-match: ## Recalcule la compatibilité avec vos profils (sans LLM)
+	$(APP) app:jobs:match $(ARGS)
+
+jobs-priority: ## Offres les plus prioritaires
+	$(APP) app:jobs:priority $(ARGS)
+
+jobs-explain: ## Pourquoi cette offre — Exemple : make jobs-explain ID=12
+	$(call need,ID,ID=12)
+	$(APP) app:jobs:explain '$(ID)' $(ARGS)
+
+jobs-decide: ## Garder, ignorer, archiver — Exemple : make jobs-decide ID=12 STATE=ignored
+	$(call need,ID,ID=12 STATE=saved|ignored|archived|none)
+	$(call need,STATE,ID=12 STATE=saved|ignored|archived|none)
+	$(APP) app:jobs:decide '$(ID)' '$(STATE)'
+
+jobs-stats: ## Statistiques des offres et des sources
+	$(APP) app:jobs:stats $(ARGS)
+
+jobs-export: ## Export des offres — Exemple : make jobs-export ARGS="--format=json --output=var/offres.json"
+	$(APP) app:jobs:export $(ARGS)
+
+jobs-digest: ## Récapitulatif Telegram et notifications manquées (envoie des messages)
+	$(APP) app:notifications:digest $(ARGS)
+
+jobs-purge-preview: ## Compte les offres que la purge supprimerait — Exemple : make jobs-purge-preview ARGS="--older-than=60d"
+	$(APP) app:jobs:purge --dry-run $(ARGS)
+
+jobs-purge: ## Supprime les anciennes offres (destructif) — Exemple : make jobs-purge AGE=60d
+	$(call need,AGE,AGE=60d)
+	$(call confirm,Supprimer définitivement les offres de plus de $(AGE) ?)
+	$(APP) app:jobs:purge --older-than='$(AGE)'
+
+email-inspect: ## Analyse des alertes enregistrées en .eml — Exemple : make email-inspect FILES=~/alertes
+	$(call need,FILES,FILES=~/alertes)
+	$(APP) app:email:inspect '$(abspath $(FILES))' $(ARGS)
+
+##@ Candidatures et CV
+
+applications: ## Liste vos candidatures
+	$(APP) app:applications:list $(ARGS)
+
+application-track: ## Suit une offre (brouillon) — Exemple : make application-track ID=12
+	$(call need,ID,ID=<offre>)
+	$(APP) app:applications:track '$(ID)' $(ARGS)
+
+application-status: ## Consigne un statut — Exemple : make application-status ID=3 STATUS=applied
+	$(call need,ID,ID=3 STATUS=applied)
+	$(call need,STATUS,ID=3 STATUS=applied)
+	$(APP) app:applications:status '$(ID)' '$(STATUS)' $(ARGS)
+
+application-cv: ## Associe un CV — Exemple : make application-cv ID=3 CV=backend-php
+	$(call need,ID,ID=3 CV=<version|none>)
+	$(call need,CV,ID=3 CV=<version|none>)
+	$(APP) app:applications:cv '$(ID)' '$(CV)'
+
+assistant-draft: ## Brouillon de message pour une offre — Exemple : make assistant-draft ID=12
+	$(call need,ID,ID=<offre>)
+	$(APP) app:assistant:draft '$(ID)' $(ARGS)
+
+cv-list: ## Versions de CV déclarées
+	$(APP) app:cv:list $(ARGS)
+
+cv-recommend: ## CV conseillé pour une offre — Exemple : make cv-recommend ID=12
+	$(call need,ID,ID=<offre>)
+	$(APP) app:cv:recommend '$(ID)'
+
+##@ Profil et accès
+
+profile-init: ## Crée les fichiers de profil depuis les exemples (n'écrase rien)
+	$(APP) app:profile:init
+
+profile-validate: ## Contrôle le profil sans l'afficher
+	$(APP) app:profile:validate
+
+password-hash: ## Calcule le hash du mot de passe de l'interface (saisie masquée)
+	$(APP) app:ui:hash-password
+
+##@ Suivi et pilotage
+
+reminders-preview: ## Montre les rappels de relance qui partiraient
+	$(APP) app:reminders:send --dry-run $(ARGS)
+
+reminders: ## Envoie les rappels de relance par Telegram
+	$(APP) app:reminders:send $(ARGS)
+
+telegram-poll: ## Écoute les boutons et commandes Telegram (Ctrl+C pour arrêter)
+	$(APP) app:telegram:poll $(ARGS)
+
+health: ## Contrôle de santé de l'installation
+	$(APP) app:health:check $(ARGS)
+
+analytics: ## Parcours des candidatures — Exemple : make analytics ARGS="--since=all"
+	$(APP) app:analytics:report $(ARGS)
+
+report: ## Rapport de période — Exemple : make report ARGS="--days=30"
+	$(APP) app:report:weekly $(ARGS)
+
+##@ Prospection (PROSPECTING_ENABLED=true)
+
+prospecting-init: ## Crée prospecting.yaml depuis l'exemple (n'écrase rien)
+	$(APP) app:prospecting:init
+
+prospecting-validate: ## Contrôle prospecting.yaml sans l'afficher
+	$(APP) app:prospecting:validate
+
+prospecting-scan: ## Scan Sirene des entreprises
+	$(APP) app:prospecting:scan $(ARGS)
+
+prospecting-distances: ## Trajets en voiture — Exemple : make prospecting-distances ARGS=--retry
+	$(APP) app:prospecting:distances $(ARGS)
+
+prospecting-clean-preview: ## Compte les très petites structures à écarter
+	$(APP) app:prospecting:clean --dry-run
+
+prospecting-clean: ## Les marque hors périmètre (rien n'est supprimé)
+	$(APP) app:prospecting:clean
+
+prospecting-work: ## Exécute une tâche de prospection en attente — Exemple : make prospecting-work ARGS=--ping
+	$(APP) app:prospecting:work -v $(ARGS)
+
+privacy-export: ## Données détenues sur une adresse — Exemple : make privacy-export ADDRESS=nom@exemple.fr
+	$(call need,ADDRESS,ADDRESS=nom@exemple.fr)
+	$(APP) app:prospecting:privacy export '$(ADDRESS)'
+
+privacy-erase: ## Efface un contact (destructif, demande confirmation) — ADDRESS=
+	$(call need,ADDRESS,ADDRESS=nom@exemple.fr)
+	$(APP) app:prospecting:privacy erase '$(ADDRESS)'
+
+privacy-oppose: ## Ne plus jamais solliciter une adresse (destructif, demande confirmation) — ADDRESS=
+	$(call need,ADDRESS,ADDRESS=nom@exemple.fr)
+	$(APP) app:prospecting:privacy oppose '$(ADDRESS)'
+
+privacy-purge-preview: ## Compte les contacts inchangés depuis un an
+	$(APP) app:prospecting:privacy purge --dry-run $(ARGS)
+
+privacy-purge: ## Les efface (destructif, demande confirmation) — Exemple : make privacy-purge ARGS=--days=365
+	$(APP) app:prospecting:privacy purge $(ARGS)
+
+privacy-forget: ## Efface un établissement, jamais réimporté (destructif) — SIRET=
+	$(call need,SIRET,SIRET=<14 chiffres>)
+	$(APP) app:prospecting:privacy forget-company '$(SIRET)'
+
+##@ LLM local
 
 llm-load: ## Charge le modèle LM Studio utilisé par JOBSCAN — Exemple : make llm-load
 	@command -v lms >/dev/null 2>&1 || (echo "$(RED)CLI LM Studio 'lms' introuvable.$(NO_COLOR)" && exit 1)
@@ -118,21 +333,10 @@ llm-status: ## Affiche les modèles actuellement chargés dans LM Studio — Exe
 	lms ps
 
 # ========================
-# Assets
-# ========================
-w: ## Lance le watcher TypeScript — Exemple : make w
-	@echo "$(YELLOW)Lancement du watcher TypeScript...$(NO_COLOR)"
-	cd app && $(PHP) bin/console typescript:build --watch
-
-b: ## Build les assets TypeScript — Exemple : make b
-	@echo "$(YELLOW)Build des assets TypeScript...$(NO_COLOR)"
-	cd app && $(PHP) bin/console typescript:build
-	cd app && $(PHP) bin/console asset-map:compile
-	@echo "$(GREEN)Build terminé$(NO_COLOR)"
-
-# ========================
 # LOGS / UTILES
 # ========================
+
+##@ Journaux du pipeline
 
 alerts: ## Affiche les alertes JOBSCAN — Exemple : make alerts
 	@echo "$(YELLOW)Affichage des alertes JOBSCAN...$(NO_COLOR)"
@@ -142,12 +346,20 @@ pipeline-logs: ## Logs du cron (si configuré) — Exemple : make pipeline-logs
 	@echo "$(YELLOW)Affichage des logs du pipeline...$(NO_COLOR)"
 	tail -f /var/log/jobscan.log
 
-cs: ## Lancement de php-cs-fixer en mode test — Exemple : make cs
+##@ Qualité
+
+audit: ## Avis de sécurité des dépendances (PHP et front)
+	cd app && $(COMPOSER) audit
+	cd frontend && npm audit
+
+quality: lint rector stan test ## Vérifications PHP : style, Rector, PHPStan, tests
+
+lint: ## Lancement de php-cs-fixer en mode test — Exemple : make lint
 	@echo "$(YELLOW)Lancement de php-cs-fixer...$(NO_COLOR)"
 	cd app && $(COMPOSER) run lint
 	@echo "$(GREEN)php-cs-fixer terminé$(NO_COLOR)"
 
-csf: ## Lancement de php-cs-fixer avec correction — Exemple : make csf
+lintf: ## Lancement de php-cs-fixer avec correction — Exemple : make lintf
 	@echo "$(YELLOW)Lancement de php-cs-fixer avec correction$(NO_COLOR)"
 	cd app && $(COMPOSER) run lint:fix
 	@echo "$(GREEN)php-cs-fixer terminé$(NO_COLOR)"
@@ -157,15 +369,15 @@ stan: ## Lancement de PHPStan — Exemple : make stan
 	cd app && $(PHP) ./vendor/bin/phpstan analyse -c phpstan.neon
 	@echo "$(GREEN)PHPStan terminé$(NO_COLOR)"
 
-rector: ## Applique les transformations de Rector — Exemple : make rector
-	@echo "$(YELLOW)Application des transformations de Rector...$(NO_COLOR)"
-	cd app && $(PHP) ./vendor/bin/rector process
-	@echo "$(GREEN)Transformations de Rector appliquées$(NO_COLOR)"
-
-rector-check: ## Vérifie Rector sans appliquer les changements — Exemple : make rector-check
+rector: ## Vérifie Rector sans appliquer les changements — Exemple : make rector
 	@echo "$(YELLOW)Vérification des transformations de Rector...$(NO_COLOR)"
 	cd app && $(PHP) ./vendor/bin/rector process --dry-run
 	@echo "$(GREEN)Vérification des transformations de Rector terminée$(NO_COLOR)"
+
+rectorf: ## Applique les transformations de Rector — Exemple : make rectorf
+	@echo "$(YELLOW)Application des transformations de Rector...$(NO_COLOR)"
+	cd app && $(PHP) ./vendor/bin/rector process
+	@echo "$(GREEN)Transformations de Rector appliquées$(NO_COLOR)"
 
 hard: ## Réinitialise le dépôt (destructif : changements perdus) — Exemple : make hard
 	@echo "$(RED)⚠️  Cette action va supprimer toutes les modifications non commitées.$(NO_COLOR)"
@@ -175,22 +387,27 @@ hard: ## Réinitialise le dépôt (destructif : changements perdus) — Exemple 
 	git clean -fd
 	@echo "$(GREEN)Dépôt réinitialisé.$(NO_COLOR)"
 
-clean: ## Supprime toutes les branches sauf main (destructif) — Exemple : make clean
+# Branches que clean ne supprime jamais (noms entiers). La branche courante est
+# toujours conservée ; HEAD est la référence symbolique du remote.
+PROTECTED_BRANCHES := ^(main|develop|copilot|HEAD)$$
+
+LOCAL_BRANCHES  = git branch --format='%(refname:short)' | grep -vE '$(PROTECTED_BRANCHES)' | grep -vxF "$$(git branch --show-current)"
+REMOTE_BRANCHES = git branch -r --format='%(refname:lstrip=3)' | grep -vE '$(PROTECTED_BRANCHES)'
+
+clean: ## Supprime toutes les branches locales sauf main (destructif) — Exemple : make clean
+	@git fetch --prune -q
 	@echo "$(YELLOW)Branches locales à supprimer :$(NO_COLOR)"
-	@git branch | grep -vE '^\*|main' || echo "  (aucune)"
+	@out="$$($(LOCAL_BRANCHES))"; [ -n "$$out" ] && echo "$$out" | sed 's/^/  /' || echo "  (aucune)"
 	@echo "$(YELLOW)Branches distantes à supprimer :$(NO_COLOR)"
-	@git fetch --prune -q && git branch -r | grep -vE 'origin/(main)' | sed 's/origin\///' || echo "  (aucune)"
+	@out="$$($(REMOTE_BRANCHES))"; [ -n "$$out" ] && echo "$$out" | sed 's/^/  /' || echo "  (aucune)"
 	@echo ""
 	@printf "$(RED)⚠️  Confirmer la suppression ? [y/N] $(NO_COLOR)" && read ans && [ "$${ans}" = "y" ] || { echo "$(YELLOW)Annulé.$(NO_COLOR)"; exit 1; }
 
-	@echo "$(YELLOW)Nettoyage des références distantes obsolètes...$(NO_COLOR)"
-	@git fetch --prune
-
 	@echo "$(YELLOW)Suppression des branches locales...$(NO_COLOR)"
-	@git branch | grep -vE '^\*|main' | xargs -r git branch -D || true
+	@$(LOCAL_BRANCHES) | xargs -r git branch -D || true
 
 	@#echo "$(YELLOW)Suppression des branches distantes...$(NO_COLOR)"
-	@#git branch -r | grep -vE 'origin/(main)' | sed 's/origin\///' | xargs -r -I {} git push origin --delete {} || true
+	@#$(REMOTE_BRANCHES) | xargs -r -I {} git push origin --delete {} || true
 
 	@echo "$(GREEN)Nettoyage des branches terminé$(NO_COLOR)"
 
@@ -200,6 +417,8 @@ clean: ## Supprime toutes les branches sauf main (destructif) — Exemple : make
 
 # BRANCH accepts BRANCH=, branch= B= or b= (defaults to main)
 BRANCH := $(or $(BRANCH),$(branch),$(B),$(b),main)
+
+##@ Fork
 
 upstream-add: ## Ajoute le dépôt upstream — Exemple : make upstream-add URL=git@github.com:owner/repo.git
 	@test -n "$(URL)" || (echo "Usage: make upstream-add URL=git@github.com:owner/repo.git" && exit 1)
@@ -223,6 +442,8 @@ push-fork: ## Pousse la branche vers origin — Exemple : make push-fork BRANCH=
 # ========================
 # TESTES
 # ========================
+##@ Tests
+
 test: ## Lance les tests PHPUnit — Exemple : make test
 	@echo "$(YELLOW)Lancement des tests PHPUnit...$(NO_COLOR)"
 	cd app && $(PHP) bin/phpunit
@@ -237,6 +458,8 @@ test-integration: ## Lance uniquement les tests d'intégration — Exemple : mak
 	@echo "$(YELLOW)Lancement des tests d'intégration...$(NO_COLOR)"
 	cd app && $(PHP) bin/phpunit --testsuite Integration
 	@echo "$(GREEN)Tests d'intégration terminés$(NO_COLOR)"
+
+##@ Divers
 
 commit: ## Commit rapide (make commit m="message" b=branche)
 	@echo "$(YELLOW)Ajout des modifications et commit (${m}) ...$(NO_COLOR)"

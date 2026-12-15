@@ -11,4 +11,10 @@ namespace App\AI\Provider;
  */
 final class OllamaClient extends AbstractOpenAiCompatibleClient
 {
+    /** L'endpoint compatible OpenAI d'Ollama ignore `think` : sans ceci, un modèle « à réflexion » dépasse le délai. */
+    #[\Override]
+    protected function extraPayload(): array
+    {
+        return ['reasoning_effort' => 'none'];
+    }
 }

@@ -1,6 +1,7 @@
 ###> symfony/framework-bundle ###
 /app/.env
 /app/.env.local
+/app/.env.old
 /app/.env.local.php
 /app/.env.*.local
 /app/config/secrets/prod/prod.decrypt.private.php
@@ -9,9 +10,6 @@
 /app/vendor/
 ###< symfony/framework-bundle ###
 
-###> symfony/asset-mapper ###
-/app/public/assets/
-###< symfony/asset-mapper ###
 
 ###> ideas###
 .idea
@@ -32,3 +30,6 @@
 ###> traefik ###
 /certs/*.pem
 ###< traefik ###
+
+/docs/AUDIT-COPILOT.md
+/docs/ROADMAP.v2.md

@@ -1,0 +1,75 @@
+/* Écrans de prospection : tableau de texte et fiche entreprise. */
+.js-table-text th,
+.js-table-text td {
+  text-align: left;
+  white-space: normal;
+}
+
+.js-company-data {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.js-company-data dt {
+  color: var(--c-text-muted);
+  font-size: 12px;
+}
+
+.js-company-data dd {
+  overflow-wrap: anywhere;
+}
+
+.js-contact-list {
+  display: grid;
+  gap: var(--sp-3);
+  list-style: none;
+}
+
+.js-contact {
+  display: grid;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--c-border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.js-officer {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.js-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.js-contact-heading {
+  font-size: 14px;
+}
+
+.js-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 14px;
+}
+
+.js-sent-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+a.js-btn {
+  text-decoration: none;
+}
+
+/* Un tableau large défile dans son cadre : il n'élargit pas la page, et le nom reste lisible. */
+.js-stack > * {
+  min-width: 0;
+}
+
+.js-table-text th {
+  min-width: 160px;
+}
