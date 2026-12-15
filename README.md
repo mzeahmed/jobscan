@@ -69,15 +69,20 @@ L'écran est sur `https://jobscan.local:8443`. Il reste **fermé** tant qu'un mo
 
 Installation hors Docker, ports, cron et hooks : [Installation](docs/guides/INSTALLATION.md). Déploiement autonome : [Déploiement](docs/guides/DEPLOY.md).
 
+**Planification :** `make up` ne lance aucune tâche récurrente. Pour que la collecte, la reprise des analyses, les rappels et la file de prospection tournent seuls, planifiez-les : service `cron` du déploiement autonome (`make prod-up-workers`) ou crontab local, avec la liste des tâches dans [Automatisation (Cron)](docs/guides/INSTALLATION.md#automatisation-cron).
+
 ## Configuration minimale
 
 Placez vos valeurs dans `app/.env.local` (ignoré par Git) :
 
 ```dotenv
 DEFAULT_LLM_PROVIDER=ollama      # ou lmstudio, gemini, deepseek
+OLLAMA_MODEL=qwen3:1.7b          # voir la note ci-dessous
 TELEGRAM_BOT_TOKEN=...
 TELEGRAM_CHAT_ID=...
 ```
+
+Modèle local : sur une petite machine (peu de mémoire libre, pas de GPU dédié), `qwen3:1.7b` analyse une offre en quelques secondes. Un modèle plus gros comme `qwen3:8b` peut dépasser le délai de 120 s et faire échouer l'analyse.
 
 Puis décrivez votre profil, dans des fichiers locaux qui ne sont ni versionnés ni inclus dans les images :
 
@@ -105,6 +110,7 @@ make lint       # PHP-CS-Fixer (lintf pour corriger)
 make rector     # Rector en simulation (rectorf pour appliquer)
 make stan       # PHPStan
 make test       # PHPUnit
+make db-reset   # vide la base (destructif : sauvegarde automatique, double confirmation)
 ```
 
 ## Documentation et contribution

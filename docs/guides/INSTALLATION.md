@@ -98,19 +98,54 @@ JOBSCAN peut tourner de manière entièrement autonome via un cron local (ou, da
 crontab -e
 ```
 
-### Toutes les 30 minutes
+### Tâches à planifier
+
+Le déploiement Docker autonome planifie les tâches ci-dessous (voir `.docker/cron/crontab`). Hors Docker, reprenez-les dans votre crontab.
+
+| Fréquence | Commande | Rôle |
+|---|---|---|
+| chaque minute | `app:prospecting:work` | traite la file de prospection (qualification en lot, recherche de sites) ; sans effet tant que `PROSPECTING_ENABLED` n'est pas à `true` |
+| toutes les 3 h | `app:jobs:run` | collecte, analyse, matching, notifications |
+| toutes les heures (:20) | `app:jobs:analyze` | reprend les analyses en attente ou en échec |
+| toutes les heures (:05) | `app:reminders:send` | rappels de relance dues |
+| toutes les heures (:10) | `app:health:check --alert` | alerte Telegram seulement quand l'état change |
+| tous les jours à 18 h | `app:notifications:digest` | récapitulatif des offres secondaires, rattrapage |
+| dimanche à 18 h 30 | `app:report:weekly --telegram` | rapport hebdomadaire |
+
+Sans `app:prospecting:work`, les tâches de prospection restent en attente. Sans `app:jobs:analyze`, les offres « analyse en attente » ne sont reprises qu'avec `make jobs-analyze`.
+
+### Exemple de crontab (avec verrou, recommandé)
+
+Chaque tâche prend un verrou `flock` : une exécution encore en cours n'est jamais doublée.
 
 ```bash
-*/30 * * * * cd /home/USER/chemin/vers/jobscan/app && php bin/console app:jobs:run >> var/cron.log 2>&1
+APP=/home/USER/chemin/vers/jobscan/app
+
+* * * * *     cd $APP && flock -n /tmp/prospecting.lock php bin/console app:prospecting:work --no-interaction >> var/cron.log 2>&1
+0 */3 * * *   cd $APP && flock -n /tmp/jobs-run.lock php bin/console app:jobs:run --no-interaction >> var/cron.log 2>&1
+20 * * * *    cd $APP && flock -n /tmp/jobs-analyze.lock php bin/console app:jobs:analyze --no-interaction >> var/cron.log 2>&1
+5 * * * *     cd $APP && flock -n /tmp/reminders.lock php bin/console app:reminders:send --no-interaction >> var/cron.log 2>&1
+10 * * * *    cd $APP && flock -n /tmp/health.lock php bin/console app:health:check --alert --no-interaction >> var/cron.log 2>&1
+0 18 * * *    cd $APP && flock -n /tmp/digest.lock php bin/console app:notifications:digest --no-interaction >> var/cron.log 2>&1
+30 18 * * 0   cd $APP && flock -n /tmp/report.lock php bin/console app:report:weekly --telegram --no-interaction >> var/cron.log 2>&1
 ```
 
-### Version avec lock (recommandée)
-
-Évite les exécutions simultanées si le pipeline est long :
+Version minimale, si vous ne voulez que la collecte (toutes les 30 minutes) :
 
 ```bash
 */30 * * * * cd /home/USER/chemin/vers/jobscan/app && flock -n /tmp/jobscan.lock php bin/console app:jobs:run >> var/cron.log 2>&1
 ```
+
+### Purges (désactivées par défaut)
+
+Elles ne figurent pas dans le crontab fourni. La purge des offres épargne les offres suivies, sauvegardées, ignorées ou archivées, mais supprime les autres : n'activez-la qu'en connaissance de cause. Prévisualisez d'abord avec `make jobs-purge-preview`.
+
+```bash
+0 4 * * 0   cd $APP && flock -n /tmp/purge.lock php bin/console app:jobs:purge --older-than=60d --no-interaction
+0 4 * * 1   cd $APP && flock -n /tmp/prospecting-purge.lock php bin/console app:prospecting:privacy purge --days=365 --force --no-interaction
+```
+
+La seconde supprime les contacts de prospection inchangés depuis un an.
 
 ### Logs cron
 
