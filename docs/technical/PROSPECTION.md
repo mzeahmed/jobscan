@@ -60,7 +60,7 @@ Choix à noter :
 
 ### 3.2 Réglages et modèles de message
 
-Un fichier local `prospecting.yaml`, dans le dossier du profil (ignoré par Git, exclu des images), validé comme `candidate.yaml` : point de référence, rayon, départements (ces trois-là peuvent venir de `.env.local` : `PROSPECTING_REFERENCE_CITY`, `PROSPECTING_RADIUS_KM`, `PROSPECTING_DEPARTMENTS`, qui l'emportent sur le fichier quand ils sont renseignés), codes NAF, inclusion des mairies et associations, modèles d'objet et de corps (`{salutation}`, `{denomination}`, `{poste}`, `{accroche}`, `{mon_nom}`), délais de relance (5 puis 7 jours, deux au plus).
+Un fichier local `prospecting.yaml`, dans le dossier du profil (ignoré par Git, exclu des images), validé comme `candidate.yaml` (la zone de recherche, elle, vient de `.env.local` : `PROSPECTING_REFERENCE_CITY`, `PROSPECTING_RADIUS_KM`, `PROSPECTING_DEPARTMENTS`) : codes NAF, inclusion des mairies et associations, modèles d'objet et de corps (`{salutation}`, `{denomination}`, `{poste}`, `{accroche}`, `{mon_nom}`), délais de relance (5 puis 7 jours, deux au plus).
 
 Décidé : un fichier local. L'écran affichera ces réglages sans les modifier, comme pour le profil.
 
@@ -252,7 +252,7 @@ php bin/console app:prospecting:distances           # ou le bouton « Calculer l
 php bin/console app:prospecting:distances --retry   # reprend aussi les introuvables
 ```
 
-- Départ : `travel.origin` dans `prospecting.yaml` (adresse ou commune), à défaut le centre de `point_reference`.
+- Départ : `travel.origin` dans `prospecting.yaml` (adresse ou commune), à défaut le centre de la commune `PROSPECTING_REFERENCE_CITY`.
 - Services publics sans clé : l'adresse de chaque entreprise et votre point de départ vont à la **BAN** (géocodage), puis les **coordonnées** à l'**IGN** (itinéraire). Pour un entrepreneur individuel, l'adresse peut être celle de son domicile.
 - Itinéraire en voiture **le plus rapide, péages non exclus** : le service n'offre pas ce critère (l'option `exclusions=Toll` de Jobreach est sans effet).
 - « ≈ … (commune) » : l'adresse n'a pas été trouvée à la rue près. Un trajet inconnu n'est jamais compté comme proche.

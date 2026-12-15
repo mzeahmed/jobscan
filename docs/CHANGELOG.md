@@ -20,7 +20,7 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 - Documentation : vision, architecture, reprise de JobReach.
 - Mots-clés `go` et `golang` dans le pré-score et le score du titre.
 - `make db-reset` : vide la base après sauvegarde et double confirmation.
-- Prospection : la zone du scan Sirene (commune, rayon, départements) peut venir de `PROSPECTING_REFERENCE_CITY`, `PROSPECTING_RADIUS_KM` et `PROSPECTING_DEPARTMENTS`, qui l'emportent sur `prospecting.yaml`.
+- Prospection : la zone du scan Sirene (commune, rayon, départements) se règle dans `.env.local` (`PROSPECTING_REFERENCE_CITY`, `PROSPECTING_RADIUS_KM`, `PROSPECTING_DEPARTMENTS`) et n'est plus dans `prospecting.yaml` ; un ancien fichier qui la contient reste lu, l'environnement l'emporte.
 - Contrôle des clés d'environnement (`make env-check`, hook pre-commit, CI) : toute variable lue par le code doit figurer dans `app/.env.example`, et `app/.env` et `app/.env.local` ne doivent contenir que des clés documentées ; aucune valeur n'est affichée.
 
 #### Fixed

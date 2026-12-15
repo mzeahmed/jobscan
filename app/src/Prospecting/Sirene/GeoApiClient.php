@@ -29,7 +29,7 @@ final readonly class GeoApiClient
         $found = $this->request(['nom' => $reference, 'fields' => 'centre', 'boost' => 'population']);
         $origin = self::coordinates($found[0] ?? null);
         if ($origin === null) {
-            throw new SireneException('API Géo : commune de référence introuvable (voir `point_reference`).');
+            throw new SireneException('API Géo : commune de référence introuvable (voir PROSPECTING_REFERENCE_CITY).');
         }
 
         $communes = [];

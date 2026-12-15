@@ -12,9 +12,9 @@ use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 /**
  * Charge `prospecting.yaml` dans le dossier du profil (fichier local, jamais versionné).
  *
- * La zone de recherche (`search.point_reference`, `radius_km`, `departments`) peut venir de l'environnement
- * (`PROSPECTING_REFERENCE_CITY`, `PROSPECTING_RADIUS_KM`, `PROSPECTING_DEPARTMENTS`) : une valeur renseignée
- * l'emporte sur le fichier, une valeur vide laisse le fichier décider. Le schéma valide dans les deux cas.
+ * La zone de recherche vient de l'environnement : `PROSPECTING_REFERENCE_CITY`, `PROSPECTING_RADIUS_KM`,
+ * `PROSPECTING_DEPARTMENTS` (dans .env.local). Un ancien fichier qui contient encore `search.point_reference`,
+ * `radius_km` ou `departments` reste lu, mais une variable renseignée l'emporte. Le schéma valide dans les deux cas.
  */
 final readonly class ProspectingSettingsLoader
 {
@@ -57,8 +57,15 @@ final readonly class ProspectingSettingsLoader
             throw new InvalidSettingsException(sprintf('%s : le fichier doit contenir une table YAML (clé: valeur).', self::FILE));
         }
 
+        $data = $this->withEnvironment($data);
+        $search = $data['search'] ?? [];
+
+        if (is_array($search) && (!isset($search['point_reference']) || !isset($search['departments']))) {
+            throw new InvalidSettingsException('Zone de recherche absente : renseignez PROSPECTING_REFERENCE_CITY et PROSPECTING_DEPARTMENTS (et au besoin PROSPECTING_RADIUS_KM) dans .env.local.');
+        }
+
         try {
-            $config = new Processor()->processConfiguration(new ProspectingConfiguration(), [$this->withEnvironment($data)]);
+            $config = new Processor()->processConfiguration(new ProspectingConfiguration(), [$data]);
         } catch (InvalidConfigurationException $e) {
             // Le message de Symfony peut recopier la valeur refusée : on ne garde que le champ et la consigne.
             $message = preg_replace('/:\s*("(?:[^"\\\\]|\\\\.)*"|\[.*\]|\{.*\}|-?[\d.]+|true|false|null)\s*$/s', '', $e->getMessage()) ?? '';

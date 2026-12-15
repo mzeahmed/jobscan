@@ -99,9 +99,27 @@ final class ProspectingSettingsLoaderTest extends TestCase
 
     public function testTheVersionedExampleIsValid(): void
     {
-        $settings = $this->load((string) file_get_contents(\dirname(__DIR__, 3) . '/config/profile/prospecting.example.yaml'));
+        file_put_contents($this->directory . '/prospecting.yaml', (string) file_get_contents(\dirname(__DIR__, 3) . '/config/profile/prospecting.example.yaml'));
 
-        self::assertSame(['13', '83'], $settings->departments);
+        $settings = new ProspectingSettingsLoader($this->directory, 'Paris', '', '75,92')->load();
+
+        self::assertSame(['75', '92'], $settings->departments);
+        self::assertSame(20.0, $settings->radiusKm);
+    }
+
+    public function testTheVersionedExampleHoldsNoSearchArea(): void
+    {
+        $example = (string) file_get_contents(\dirname(__DIR__, 3) . '/config/profile/prospecting.example.yaml');
+
+        self::assertDoesNotMatchRegularExpression('/^\s*(point_reference|radius_km|departments)\s*:/m', $example);
+    }
+
+    public function testAMissingSearchAreaNamesTheVariablesToSet(): void
+    {
+        $this->expectException(InvalidSettingsException::class);
+        $this->expectExceptionMessage('PROSPECTING_REFERENCE_CITY');
+
+        $this->load("templates: {subject: \"Candidature {poste}\", body: \"{salutation}, {denomination} {accroche} {mon_nom}\"}\n");
     }
 
     /** @return iterable<string, array{string, string, string}> */
