@@ -63,6 +63,10 @@ function keysUsedByCode(): array
     $files = [ROOT . '/app/bin/console', ROOT . '/app/tests/bootstrap.php'];
 
     foreach (['app/config', 'app/src', 'app/public'] as $directory) {
+        if (!is_dir(ROOT . '/' . $directory)) {
+            continue;
+        }
+
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(ROOT . '/' . $directory, FilesystemIterator::SKIP_DOTS));
 
         foreach ($iterator as $file) {
@@ -108,18 +112,52 @@ function isFrameworkOrSystem(string $name): bool
     return false;
 }
 
+/**
+ * Couleurs ANSI : dans un terminal, sous pre-commit (qui recopie la sortie telle quelle) ou en CI GitHub.
+ * NO_COLOR (https://no-color.org) les coupe toujours ; FORCE_COLOR les impose.
+ */
+function useColors(): bool
+{
+    if (getenv('NO_COLOR') !== false && getenv('NO_COLOR') !== '') {
+        return false;
+    }
+
+    if (getenv('PRE_COMMIT_COLOR') === 'never') {
+        return false;
+    }
+
+    return getenv('FORCE_COLOR') !== false
+        || getenv('PRE_COMMIT') === '1'
+        || getenv('GITHUB_ACTIONS') === 'true'
+        || (function_exists('stream_isatty') && stream_isatty(STDERR));
+}
+
+function paint(string $text, string $style): string
+{
+    static $colors = null;
+    $colors ??= useColors();
+
+    $codes = ['bold' => '1', 'dim' => '2', 'red' => '31', 'green' => '32', 'yellow' => '33', 'cyan' => '36', 'red-bold' => '1;31', 'green-bold' => '1;32'];
+
+    return $colors ? "\033[" . $codes[$style] . 'm' . $text . "\033[0m" : $text;
+}
+
 $example = keysOf(ROOT . '/app/.env.example');
 
 if ($example === null) {
-    fwrite(STDERR, "app/.env.example introuvable.\n");
+    fwrite(STDERR, paint('✗ app/.env.example introuvable.', 'red-bold') . "\n");
     exit(1);
 }
 
+/** @var list<array{string, string}> $errors [constat, consigne] */
 $errors = [];
 
 foreach (keysUsedByCode() as $name => $where) {
     if (!isFrameworkOrSystem($name) && !in_array($name, $example['documented'], true)) {
-        $errors[] = sprintf('%s est lue par le code (%s) mais absente de app/.env.example.', $name, $where);
+        $errors[] = [
+            sprintf('%s est lue par le code (%s) mais absente de %s.', paint($name, 'bold'), paint($where, 'cyan'), paint('app/.env.example', 'cyan')),
+            'Ajoutez-la à l\'exemple, au besoin en commentaire.',
+        ];
     }
 }
 
@@ -135,25 +173,32 @@ foreach (['app/.env', 'app/.env.local'] as $relative) {
     }
 
     foreach (array_diff($keys['active'], $example['documented']) as $name) {
-        $errors[] = sprintf('%s contient %s, absente de app/.env.example : ajoutez-la à l\'exemple si le code la lit, sinon supprimez-la.', $relative, $name);
+        $errors[] = [
+            sprintf('%s contient %s, absente de %s.', paint($relative, 'cyan'), paint($name, 'bold'), paint('app/.env.example', 'cyan')),
+            'Ajoutez-la à l\'exemple si le code la lit, sinon supprimez-la ou commentez-la.',
+        ];
     }
 
     if ($relative === 'app/.env') {
         foreach (array_diff($example['active'], $keys['active']) as $name) {
-            $errors[] = sprintf('app/.env n\'a pas %s, présente dans app/.env.example : recopiez-la (cp app/.env.example app/.env).', $name);
+            $errors[] = [
+                sprintf('%s n\'a pas %s, présente dans %s.', paint('app/.env', 'cyan'), paint($name, 'bold'), paint('app/.env.example', 'cyan')),
+                'Recopiez l\'exemple : cp app/.env.example app/.env',
+            ];
         }
     }
 }
 
 if ($errors !== []) {
-    fwrite(STDERR, "Clés d'environnement : incohérences (aucune valeur n'est affichée).\n");
+    fwrite(STDERR, paint(sprintf('✗ Clés d\'environnement : %d incohérence%s', count($errors), count($errors) > 1 ? 's' : ''), 'red-bold') . ' ' . paint('(aucune valeur n\'est affichée)', 'dim') . "\n");
 
-    foreach ($errors as $error) {
-        fwrite(STDERR, '  - ' . $error . "\n");
+    foreach ($errors as [$finding, $hint]) {
+        fwrite(STDERR, '  ' . paint('•', 'red') . ' ' . $finding . "\n");
+        fwrite(STDERR, '    ' . paint('→ ' . $hint, 'yellow') . "\n");
     }
 
     exit(1);
 }
 
-echo "Clés d'environnement : OK";
-echo $skipped === [] ? "\n" : ' (non vérifiés, absents : ' . implode(', ', $skipped) . ")\n";
+echo paint('✓ Clés d\'environnement : OK', 'green-bold');
+echo $skipped === [] ? "\n" : ' ' . paint('(non vérifiés, absents : ' . implode(', ', $skipped) . ')', 'dim') . "\n";

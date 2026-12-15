@@ -16,6 +16,10 @@
         <server name="APP_ENV" value="test" force="true" />
         <server name="DATABASE_URL" value="sqlite:///:memory:" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- Largeur de console fixe : Symfony coupe les messages à la largeur du terminal ; sans cela, un test qui
+             cherche une phrase échoue ou passe selon la fenêtre de celui qui le lance. -->
+        <env name="COLUMNS" value="80" force="true" />
+        <env name="LINES" value="50" force="true" />
     </php>
 
     <testsuites>
