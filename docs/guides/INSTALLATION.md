@@ -92,6 +92,11 @@ Le conteneur de développement tourne sous **votre** identifiant (`HOST_UID`/`HO
 
 JOBSCAN peut tourner de manière entièrement autonome via le crontab de votre machine. `make up` ne lance aucune tâche récurrente.
 
+Le cron exécute les commandes directement sur votre machine : l'écran web n'a pas besoin de tourner. Il dépend de deux services qu'il ne démarre pas :
+
+- **SearXNG** (conteneur Docker) : lancez `make up` une fois ; il redémarre ensuite avec Docker (`restart: unless-stopped`) sauf si vous l'arrêtez vous-même avec `make down`. S'il est arrêté, cette source est ignorée, les autres continuent.
+- **Ollama** : démarré par votre système. S'il est arrêté, les offres sont enregistrées sans analyse puis reprises par `app:jobs:analyze`.
+
 ```bash
 crontab -e
 ```

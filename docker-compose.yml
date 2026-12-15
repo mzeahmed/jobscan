@@ -87,6 +87,7 @@ services:
     searxng:
         image: searxng/searxng
         container_name: jobscan_searxng
+        restart: unless-stopped
         volumes:
             - ./.docker/searxng/settings.yml:/etc/searxng/settings.yml
         environment:
