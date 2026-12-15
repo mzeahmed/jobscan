@@ -69,7 +69,7 @@ L'écran est sur `https://jobscan.local:8443`. Il reste **fermé** tant qu'un mo
 
 Installation hors Docker, ports, cron et hooks : [Installation](docs/guides/INSTALLATION.md). Déploiement autonome : [Déploiement](docs/guides/DEPLOY.md).
 
-**Planification :** `make up` ne lance aucune tâche récurrente. Pour que la collecte, la reprise des analyses, les rappels et la file de prospection tournent seuls, planifiez-les : service `cron` du déploiement autonome (`make prod-up-workers`) ou crontab local, avec la liste des tâches dans [Automatisation (Cron)](docs/guides/INSTALLATION.md#automatisation-cron).
+**Planification :** `make up` ne lance aucune tâche récurrente. Pour que la collecte, la reprise des analyses, les rappels et la file de prospection tournent seuls, ajoutez-les à votre crontab local : la liste des tâches et un exemple prêt à copier sont dans [Automatisation (Cron)](docs/guides/INSTALLATION.md#automatisation-cron). Sans cela, lancez les commandes à la main (`make run-pipeline`, `make jobs-analyze`, `make prospecting-work`). Le service `cron` du déploiement autonome ne concerne qu'une installation sur serveur.
 
 ## Configuration minimale
 

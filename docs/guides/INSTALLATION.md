@@ -88,11 +88,9 @@ Dashboard Traefik :
 
 Le conteneur de développement tourne sous **votre** identifiant (`HOST_UID`/`HOST_GID`, exportés par le `makefile`) : plus de fichiers appartenant à root dans `app/`.
 
-**Déploiement autonome** (`docker-compose.prod.yml`) : code figé dans l'image, utilisateur sans privilège, planification (`cron`) et boutons Telegram en services optionnels, aucun secret dans les images. `make prod-up` / `make prod-up-workers` ; voir [DEPLOY.md](DEPLOY.md).
-
 ## Automatisation (Cron)
 
-JOBSCAN peut tourner de manière entièrement autonome via un cron local (ou, dans Docker, via le service `cron` du [déploiement autonome](DEPLOY.md)).
+JOBSCAN peut tourner de manière entièrement autonome via le crontab de votre machine. `make up` ne lance aucune tâche récurrente.
 
 ```bash
 crontab -e
@@ -100,7 +98,7 @@ crontab -e
 
 ### Tâches à planifier
 
-Le déploiement Docker autonome planifie les tâches ci-dessous (voir `.docker/cron/crontab`). Hors Docker, reprenez-les dans votre crontab.
+Voici les tâches à planifier dans votre crontab local.
 
 | Fréquence | Commande | Rôle |
 |---|---|---|
