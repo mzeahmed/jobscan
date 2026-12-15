@@ -9,13 +9,26 @@ use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
-/** Charge `prospecting.yaml` dans le dossier du profil (fichier local, jamais versionné). */
+/**
+ * Charge `prospecting.yaml` dans le dossier du profil (fichier local, jamais versionné).
+ *
+ * La zone de recherche (`search.point_reference`, `radius_km`, `departments`) peut venir de l'environnement
+ * (`PROSPECTING_REFERENCE_CITY`, `PROSPECTING_RADIUS_KM`, `PROSPECTING_DEPARTMENTS`) : une valeur renseignée
+ * l'emporte sur le fichier, une valeur vide laisse le fichier décider. Le schéma valide dans les deux cas.
+ */
 final readonly class ProspectingSettingsLoader
 {
     public const string FILE = 'prospecting.yaml';
 
-    public function __construct(private string $directory)
-    {
+    /**
+     * @param string $departments codes séparés par des virgules (« 75,93 »)
+     */
+    public function __construct(
+        private string $directory,
+        private string $referenceCity = '',
+        private string $radiusKm = '',
+        private string $departments = '',
+    ) {
     }
 
     public function path(): string
@@ -45,7 +58,7 @@ final readonly class ProspectingSettingsLoader
         }
 
         try {
-            $config = new Processor()->processConfiguration(new ProspectingConfiguration(), [$data]);
+            $config = new Processor()->processConfiguration(new ProspectingConfiguration(), [$this->withEnvironment($data)]);
         } catch (InvalidConfigurationException $e) {
             // Le message de Symfony peut recopier la valeur refusée : on ne garde que le champ et la consigne.
             $message = preg_replace('/:\s*("(?:[^"\\\\]|\\\\.)*"|\[.*\]|\{.*\}|-?[\d.]+|true|false|null)\s*$/s', '', $e->getMessage()) ?? '';
@@ -71,5 +84,40 @@ final readonly class ProspectingSettingsLoader
             (string) $config['templates']['follow_up_body'],
             $config['travel']['origin'] === null ? null : trim((string) $config['travel']['origin']),
         );
+    }
+
+    /**
+     * @param array<mixed> $data
+     *
+     * @return array<mixed>
+     */
+    private function withEnvironment(array $data): array
+    {
+        if (isset($data['search']) && !is_array($data['search'])) {
+            return $data; // Le schéma refusera la section telle quelle.
+        }
+
+        $search = $data['search'] ?? [];
+        $city = trim($this->referenceCity);
+        $radius = trim($this->radiusKm);
+        $departments = array_values(array_filter(array_map(trim(...), explode(',', $this->departments)), static fn (string $d): bool => $d !== ''));
+
+        if ($city !== '') {
+            $search['point_reference'] = $city;
+        }
+
+        if ($radius !== '') {
+            $search['radius_km'] = is_numeric($radius) ? (float) $radius : $radius;
+        }
+
+        if ($departments !== []) {
+            $search['departments'] = $departments;
+        }
+
+        if ($search !== []) {
+            $data['search'] = $search;
+        }
+
+        return $data;
     }
 }

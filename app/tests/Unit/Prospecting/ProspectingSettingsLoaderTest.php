@@ -53,6 +53,50 @@ final class ProspectingSettingsLoaderTest extends TestCase
         self::assertSame('Relance — {poste}', $settings->followUpSubjectTemplate);
     }
 
+    public function testTheEnvironmentOverridesTheSearchAreaOfTheFile(): void
+    {
+        file_put_contents($this->directory . '/prospecting.yaml', self::VALID);
+
+        $settings = new ProspectingSettingsLoader($this->directory, 'Rosny-sous-Bois', '35', '75, 93,94')->load();
+
+        self::assertSame('Rosny-sous-Bois', $settings->pointReference);
+        self::assertSame(35.0, $settings->radiusKm);
+        self::assertSame(['75', '93', '94'], $settings->departments);
+    }
+
+    public function testEmptyEnvironmentValuesLeaveTheFileInCharge(): void
+    {
+        file_put_contents($this->directory . '/prospecting.yaml', self::VALID);
+
+        $settings = new ProspectingSettingsLoader($this->directory, '', ' ', ' , ')->load();
+
+        self::assertSame('Marseille', $settings->pointReference);
+        self::assertSame(['13'], $settings->departments);
+        self::assertSame(20.0, $settings->radiusKm);
+    }
+
+    public function testTheEnvironmentCanReplaceTheWholeSearchSection(): void
+    {
+        file_put_contents($this->directory . '/prospecting.yaml', "templates: {subject: \"Candidature {poste}\", body: \"{salutation}, {denomination} {accroche} {mon_nom}\"}\n");
+
+        $settings = new ProspectingSettingsLoader($this->directory, 'Paris', '', '75')->load();
+
+        self::assertSame('Paris', $settings->pointReference);
+        self::assertSame(['75'], $settings->departments);
+    }
+
+    public function testAnInvalidEnvironmentValueIsRefusedWithoutEchoingIt(): void
+    {
+        file_put_contents($this->directory . '/prospecting.yaml', self::VALID);
+
+        try {
+            new ProspectingSettingsLoader($this->directory, '', 'abc', '')->load();
+            self::fail('Un rayon non numérique doit être refusé.');
+        } catch (InvalidSettingsException $e) {
+            self::assertStringNotContainsString('abc', $e->getMessage());
+        }
+    }
+
     public function testTheVersionedExampleIsValid(): void
     {
         $settings = $this->load((string) file_get_contents(\dirname(__DIR__, 3) . '/config/profile/prospecting.example.yaml'));

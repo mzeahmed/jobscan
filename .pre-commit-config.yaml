@@ -26,6 +26,13 @@ repos:
   # PHP — hooks locaux sur les binaires Composer
   - repo: local
     hooks:
+      - id: env-keys
+        name: Clés d'environnement (.env.example, .env, .env.local)
+        language: system
+        entry: .githooks/run-php .githooks/check-env-keys.php
+        always_run: true
+        pass_filenames: false
+
       - id: php-cs-fixer
         name: PHP CS Fixer (code style PHP)
         language: system

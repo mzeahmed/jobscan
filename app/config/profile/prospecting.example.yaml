@@ -5,6 +5,8 @@
 #  (ignoré par Git). Contrôle : `php bin/console app:prospecting:validate`.
 # =============================================================================
 
+# Zone de recherche : PROSPECTING_REFERENCE_CITY, PROSPECTING_RADIUS_KM et PROSPECTING_DEPARTMENTS (virgules), dans
+# .env.local, l'emportent sur les valeurs ci-dessous quand ils sont renseignés. Sinon ce fichier décide.
 search:
   point_reference: Marseille     # commune au centre de la recherche
   radius_km: 20                  # 1 à 200

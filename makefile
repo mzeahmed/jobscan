@@ -1,4 +1,4 @@
-.PHONY: email-inspect setup hosts help install build up up-fast down restart front-check front-e2e front-bash prod-up prod-up-workers prod-down prod-logs prod-ps logs ps bash console migrate db-reset run-pipeline jobs-analyze jobs-match jobs-priority jobs-explain jobs-decide jobs-stats jobs-export jobs-digest jobs-purge-preview jobs-purge applications application-track application-status application-cv assistant-draft cv-list cv-recommend profile-init profile-validate password-hash reminders-preview reminders telegram-poll health analytics report prospecting-init prospecting-validate prospecting-scan prospecting-distances prospecting-clean-preview prospecting-clean prospecting-work privacy-export privacy-erase privacy-oppose privacy-purge-preview privacy-purge privacy-forget llm-load llm-status alerts pipeline-logs audit quality lint lintf stan rector rectorf hard clean upstream-add sync-upstream sync-upstream-rebase push-fork test test-unit test-integration commit fix-perms
+.PHONY: email-inspect setup hosts help install build up up-fast down restart front-check front-e2e front-bash prod-up prod-up-workers prod-down prod-logs prod-ps logs ps bash console migrate db-reset run-pipeline jobs-analyze jobs-match jobs-priority jobs-explain jobs-decide jobs-stats jobs-export jobs-digest jobs-purge-preview jobs-purge env-check applications application-track application-status application-cv assistant-draft cv-list cv-recommend profile-init profile-validate password-hash reminders-preview reminders telegram-poll health analytics report prospecting-init prospecting-validate prospecting-scan prospecting-distances prospecting-clean-preview prospecting-clean prospecting-work privacy-export privacy-erase privacy-oppose privacy-purge-preview privacy-purge privacy-forget llm-load llm-status alerts pipeline-logs audit quality lint lintf stan rector rectorf hard clean upstream-add sync-upstream sync-upstream-rebase push-fork test test-unit test-integration commit fix-perms
 
 COMPOSE = docker compose -f docker-compose.yml
 COMPOSE_PROD = docker compose -f docker-compose.prod.yml
@@ -351,6 +351,9 @@ pipeline-logs: ## Logs du cron (si configuré) — Exemple : make pipeline-logs
 audit: ## Avis de sécurité des dépendances (PHP et front)
 	cd app && $(COMPOSER) audit
 	cd frontend && npm audit
+
+env-check: ## Vérifie les clés de app/.env.example, .env et .env.local (aucune valeur affichée) — Exemple : make env-check
+	php8.4 .githooks/check-env-keys.php
 
 quality: lint rector stan test ## Vérifications PHP : style, Rector, PHPStan, tests
 

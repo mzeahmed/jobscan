@@ -170,7 +170,9 @@ Ce projet utilise [pre-commit](https://blog.stephane-robert.info/docs/outils/qua
 
 | Moment | Vérifications |
 |---|---|
-| `git commit` | trailing whitespace, YAML/JSON, secrets (gitleaks), PHP-CS-Fixer, PHPStan |
+| `git commit` | trailing whitespace, YAML/JSON, secrets (gitleaks), clés d'environnement, PHP-CS-Fixer, PHPStan |
 | `git push` | PHPUnit |
+
+**Clés d'environnement** (`make env-check`) : le commit est refusé quand une variable lue par le code manque dans `app/.env.example`, quand `app/.env` ou `app/.env.local` contient une clé absente de l'exemple (clé non documentée ou devenue inutile : à ajouter à l'exemple ou à supprimer), ou quand `app/.env` n'a pas une clé de l'exemple (`cp app/.env.example app/.env`). Seuls les noms des variables sont lus : aucune valeur n'est affichée. La CI exécute le premier contrôle, `.env` et `.env.local` n'y existant pas.
 
 Pour contourner ponctuellement un hook : `git commit --no-verify` (à éviter).

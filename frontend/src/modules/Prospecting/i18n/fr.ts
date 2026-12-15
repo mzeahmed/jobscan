@@ -19,7 +19,7 @@ export const fr = {
     },
     scan: {
       title: 'Scan Sirene',
-      zone: '{{radius}} km autour de {{commune}}, départements {{departments}} (réglé dans prospecting.yaml).',
+      zone: '{{radius}} km autour de {{commune}}, départements {{departments}} (réglé dans .env.local ou prospecting.yaml).',
       noSettings: 'prospecting.yaml est absent : lancez app:prospecting:init, puis complétez-le.',
       noKey: 'INSEE_TOKEN n’est pas configuré : Sirene ne peut pas être interrogé.',
       queued: 'Scan en attente. La planification le lance ; sans elle, exécutez « make prospecting-work ».',

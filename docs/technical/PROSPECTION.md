@@ -60,7 +60,7 @@ Choix à noter :
 
 ### 3.2 Réglages et modèles de message
 
-Un fichier local `prospecting.yaml`, dans le dossier du profil (ignoré par Git, exclu des images), validé comme `candidate.yaml` : point de référence, rayon, départements, codes NAF, inclusion des mairies et associations, modèles d'objet et de corps (`{salutation}`, `{denomination}`, `{poste}`, `{accroche}`, `{mon_nom}`), délais de relance (5 puis 7 jours, deux au plus).
+Un fichier local `prospecting.yaml`, dans le dossier du profil (ignoré par Git, exclu des images), validé comme `candidate.yaml` : point de référence, rayon, départements (ces trois-là peuvent venir de `.env.local` : `PROSPECTING_REFERENCE_CITY`, `PROSPECTING_RADIUS_KM`, `PROSPECTING_DEPARTMENTS`, qui l'emportent sur le fichier quand ils sont renseignés), codes NAF, inclusion des mairies et associations, modèles d'objet et de corps (`{salutation}`, `{denomination}`, `{poste}`, `{accroche}`, `{mon_nom}`), délais de relance (5 puis 7 jours, deux au plus).
 
 Décidé : un fichier local. L'écran affichera ces réglages sans les modifier, comme pour le profil.
 
