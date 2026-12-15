@@ -29,6 +29,7 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 - Un ancien bouton Telegram ne consigne plus une relance reportée.
 - Attribut `#[\Override]` manquant sur `DeepSeekClient`.
 - Recherche SearXNG : le plafond de requêtes ne supprime plus les dernières requêtes (certaines, dont celles sur Go, ne partaient jamais).
+- Portfolios, profils de freelances (Malt, Codeur.com, annuaires) et pages d'accueil de sites personnels écartés à la collecte.
 - Pages de listes d'offres écartées à la collecte ; `go` ne correspond plus à « google » ou « gouvernance ».
 - Ollama : la « réflexion » des modèles comme qwen3 est réellement désactivée (analyses bien plus rapides).
 

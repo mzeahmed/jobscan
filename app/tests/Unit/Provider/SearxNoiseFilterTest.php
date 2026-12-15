@@ -72,7 +72,7 @@ final class SearxNoiseFilterTest extends TestCase
         ];
         yield 'mission sur une plateforme freelance' => [
             'Mission freelance Symfony',
-            'https://www.malt.fr/profile/consultant-symfony',
+            'https://www.free-work.com/fr/tech-it/job-mission/consultant-symfony',
             'Remote, démarrage ASAP',
         ];
         yield 'offre anglophone en remote' => [
@@ -132,23 +132,54 @@ final class SearxNoiseFilterTest extends TestCase
         self::assertSame($listing, $filter->isClearlyIrrelevant($title, 'https://jobs.example/x', 'développeur php emploi remote'));
     }
 
+    /**
+     * @return iterable<string, array{string, string, string, bool}>
+     */
+    public static function portfolios(): iterable
+    {
+        yield 'profil Malt' => ['Romain Barberi, Développeur Symfony · Lead Dev', 'https://www.malt.fr/profile/romainbarberi', 'Freelance Symfony', true];
+        yield 'profil Codeur.com' => ['Ak-Dev, développeur PHP - Codeur.com', 'https://www.codeur.com/-ak-dev', 'Développeur', true];
+        yield 'annuaire LesBonsFreelances' => ['Développeur Web Freelance - LesBonsFreelances', 'https://www.lesbonsfreelances.com/freelances/developpeur-web', 'x', true];
+        yield 'annuaire Malt' => ['Développeur PHP Freelance: + de 600 Profils Disponibles - Malt', 'https://www.malt.fr/a/freelance/tech/developpeur-php/paris', 'x', true];
+        yield 'site personnel, racine' => ['Diego Rodriguez - Developpeur Fullstack PHP/Drupal', 'https://www.dprq.fr/', 'x', true];
+        yield 'site personnel, racine de langue' => ['Danny Garcia - Développeur Full-Stack | React, PHP', 'https://danny-garcia.fr/fr/', 'x', true];
+        yield 'portfolio dans le titre' => ['Portfolio de Léa, développeuse PHP', 'https://lea.example/realisations', 'x', true];
+        yield 'portfolio dans l\'adresse' => ['Développeur PHP', 'https://lea.example/portfolio/', 'x', true];
+        yield 'à propos' => ['À propos - Tony Evariste, développeur WordPress', 'https://tonyevariste.com/a-propos/', 'x', true];
+        yield 'CV en ligne' => ['Rémi Garcia · CV · Développeur full-stack senior', 'https://remi-garcia.example/cv', 'x', true];
+        yield 'présentation freelance' => ['Développeur Symfony freelance à Orléans et en remote', 'https://legrand.example/symfony', 'x', true];
+        yield 'phrase à la première personne' => ['Développeur PHP', 'https://dev.example/php', 'Je suis développeur PHP freelance, contactez-moi', true];
+        yield 'candidat à embaucher' => ['[For Hire] Senior PHP Backend Developer', 'https://www.reddit.com/r/devjobs/comments/1/x', 'x', true];
+        yield 'offre de mission' => ['Mission freelance Développeur PHP Paris - LeHibou', 'https://www.lehibou.com/freelance/developpeur-php-paris', 'développeur php', false];
+        yield 'offre freelance avec H/F' => ['Développeur Back-end PHP / Symfony Senior Freelance (H/F)', 'https://www.welcometothejungle.com/fr/companies/x/jobs/y', 'x', false];
+        yield 'offre avec nom d\'entreprise' => ['Mistral AI, Développeur PHP (H/F)', 'https://jobs.example/mistral/php', 'développeur php', false];
+        yield 'offre sur un job board' => ['Senior Backend Engineer (PHP)', 'https://remoteok.com/remote-jobs/12345', 'We are hiring a remote PHP developer. Portfolio appreciated.', false];
+        yield 'page carrières à la racine d\'un chemin' => ['Careers - Acme', 'https://acme.example/careers', 'poste de développeur backend', false];
+    }
+
+    #[DataProvider('portfolios')]
+    public function testRejectsPortfoliosAndFreelanceProfiles(string $title, string $url, string $description, bool $rejected): void
+    {
+        self::assertSame($rejected, new SearxNoiseFilter()->isClearlyIrrelevant($title, $url, $description));
+    }
+
     public function testHonoursCustomLists(): void
     {
         $filter = new SearxNoiseFilter(blockedPatterns: ['sponsorisé'], jobSignals: ['recrutement']);
 
         self::assertTrue(
-            $filter->isClearlyIrrelevant('Contenu sponsorisé recrutement', 'https://x.example', ''),
+            $filter->isClearlyIrrelevant('Contenu sponsorisé recrutement', 'https://x.example/page', ''),
             'Un pattern bloquant prime sur la présence d\'un signal emploi.',
         );
-        self::assertFalse($filter->isClearlyIrrelevant('Campagne de recrutement', 'https://x.example', ''));
-        self::assertTrue($filter->isClearlyIrrelevant('Une actualité quelconque', 'https://x.example', ''));
+        self::assertFalse($filter->isClearlyIrrelevant('Campagne de recrutement', 'https://x.example/page', ''));
+        self::assertTrue($filter->isClearlyIrrelevant('Une actualité quelconque', 'https://x.example/page', ''));
     }
 
     public function testIgnoresEmptyConfiguredEntries(): void
     {
         $filter = new SearxNoiseFilter(blockedPatterns: ['', 'wikipedia'], jobSignals: ['', 'emploi']);
 
-        self::assertFalse($filter->isClearlyIrrelevant('Offre emploi PHP', 'https://jobs.example', ''));
-        self::assertTrue($filter->isClearlyIrrelevant('Article wikipedia', 'https://x.example', ''));
+        self::assertFalse($filter->isClearlyIrrelevant('Offre emploi PHP', 'https://jobs.example/page', ''));
+        self::assertTrue($filter->isClearlyIrrelevant('Article wikipedia', 'https://x.example/page', ''));
     }
 }

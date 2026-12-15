@@ -47,6 +47,38 @@ final readonly class SearxNoiseFilter
         '/\b\d[\d\s]*\+?\s+[^|]{0,60}?\b(?:offres?|jobs?|positions?)\b/iu',
     ];
 
+    /**
+     * Adresses de profils de freelances, d'annuaires de profils et de portfolios : une personne qui se présente
+     * n'est pas une offre (Malt, Codeur.com, LesBonsFreelances, Upwork, Fiverr…).
+     */
+    public const array PROFILE_URL_PATTERNS = [
+        '~^https?://[^/]*malt\.[a-z]+/(?:profile|profil)/~i',
+        '~^https?://[^/]*malt\.[a-z]+/a/freelance~i',
+        '~^https?://[^/]*codeur\.com/-[^/]+~i',
+        '~^https?://[^/]*codeur\.com/(?:users|freelances?)/~i',
+        '~^https?://[^/]*lesbonsfreelances\.com/freelances/~i',
+        '~^https?://[^/]*(?:upwork|freelancer|fiverr|comeup|5euros)\.[a-z.]+/(?:freelancers?|u|users?|profiles?|categories)/~i',
+        '~^https?://[^/]+/(?:portfolio|profil|profile|about(?:-me)?|a-propos|cv)(?:/|$)~i',
+        '~^https?://[^/]*portfolio[^/]*/~i',
+    ];
+
+    /** Titres de présentation personnelle : « Prénom Nom, Développeur PHP », « Prénom Nom — Freelance », « Portfolio ». */
+    public const array PROFILE_TITLE_PATTERNS = [
+        '/\bportfolio\b/iu',
+        '/^\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}*\.?){1,2}\s*(?:[,—–|:·]| - )\s*(?:lead |senior |full[- ]?stack |expert )?(?:d[ée]veloppeu|developer|dev\b|freelance|expert|architecte|ingénieur|consultant|intégrateur|webmaster)/iu',
+        '/^\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}*\.?){1,2}\s*(?:\([^)]*\)\s*)?·\s*(?:cv|curriculum)\b/iu',
+        '/\b(?:for hire|à votre service)\b|\[hire me\]|\bhire (?:a|an|the|top|remote)\b|\bannuaire\b/iu',
+        '/^[^,|]{2,25},\s*(?:d[ée]veloppeu|developer|dev\b)[^,|]{0,60}-\s*(?:codeur\.com|malt)\s*$/iu',
+        '/\b\d[\d\s]*\+?\s+(?:profils?|freelances?)\b/iu',
+        '/\b(?:profils?|freelances?) disponibles?\b/iu',
+    ];
+
+    /** Phrases à la première personne d'un profil ou d'un portfolio (jamais d'une entreprise qui recrute). */
+    public const array PROFILE_TEXT_PATTERNS = [
+        '/\b(?:je suis|i am|i\'m)\s+(?:un |une |a |an )?(?:développeu|developer|freelance|consultant|ingénieur|full)/iu',
+        '/\b(?:contactez-moi|hire me|mon portfolio|my portfolio|mes réalisations|my work)\b/iu',
+    ];
+
     public const array DEFAULT_JOB_SIGNALS = [
         'job',
         'jobs',
@@ -83,6 +115,28 @@ final readonly class SearxNoiseFilter
             }
         }
 
+        if (self::isHomepage($url) || self::isFreelancePromotion($title, $url)) {
+            return true;
+        }
+
+        foreach (self::PROFILE_URL_PATTERNS as $pattern) {
+            if (preg_match($pattern, $url) === 1) {
+                return true;
+            }
+        }
+
+        foreach (self::PROFILE_TITLE_PATTERNS as $pattern) {
+            if (preg_match($pattern, $title) === 1) {
+                return true;
+            }
+        }
+
+        foreach (self::PROFILE_TEXT_PATTERNS as $pattern) {
+            if (preg_match($pattern, $description) === 1) {
+                return true;
+            }
+        }
+
         $text = strtolower($title . ' ' . $url . ' ' . $description);
 
         foreach ($this->blockedPatterns as $pattern) {
@@ -95,5 +149,35 @@ final readonly class SearxNoiseFilter
             $this->jobSignals,
             static fn (string $signal): bool => $signal === '' || !str_contains($text, $signal),
         );
+    }
+
+    /**
+     * Une offre vit sur une page précise ; la racine d'un domaine (ou sa racine de langue) est la page d'accueil d'un site,
+     * le plus souvent le portfolio d'un freelance ou d'une agence.
+     */
+    private static function isHomepage(string $url): bool
+    {
+        $parts = parse_url($url);
+        if ($parts === false || !isset($parts['host']) || isset($parts['query']) || isset($parts['fragment'])) {
+            return false;
+        }
+
+        return preg_match('~^/?(?:(?:fr|en)(?:-[a-z]{2})?/?)?$~i', $parts['path'] ?? '') === 1;
+    }
+
+    /**
+     * « Développeur WordPress freelance à Marseille » est une page de présentation ; « Mission freelance PHP » ou
+     * « Développeur PHP Senior Freelance (H/F) » est une offre. Une adresse qui parle d'emploi ou de mission protège aussi.
+     */
+    private static function isFreelancePromotion(string $title, string $url): bool
+    {
+        if (preg_match('/\bfreelance\b/iu', $title) !== 1) {
+            return false;
+        }
+
+        $offerInTitle = preg_match('~mission|h/f|f/h|recrut|recherch|offre|\bcdi\b|\bcdd\b|\bposte\b|\bwanted\b|\bhiring\b~iu', $title) === 1;
+        $offerInUrl = preg_match('~/(?:jobs?|offres?|emplois?|missions?|recrut|careers?|carri[eè]res?|candidat|apply|annonces?)[-/_]?~i', (string) parse_url($url, PHP_URL_PATH)) === 1;
+
+        return !$offerInTitle && !$offerInUrl;
     }
 }
