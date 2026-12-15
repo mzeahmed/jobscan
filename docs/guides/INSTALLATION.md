@@ -94,7 +94,7 @@ JOBSCAN peut tourner de manière entièrement autonome via le crontab de votre m
 
 Le cron exécute les commandes directement sur votre machine : l'écran web n'a pas besoin de tourner. Il dépend de deux services qu'il ne démarre pas :
 
-- **SearXNG** (conteneur Docker) : lancez `make up` une fois ; il redémarre ensuite avec Docker (`restart: unless-stopped`) sauf si vous l'arrêtez vous-même avec `make down`. S'il est arrêté, cette source est ignorée, les autres continuent.
+- **SearXNG** (conteneur Docker) : lancez `make up` une fois. Tous les services du `docker-compose.yml` de développement (Traefik, app, nginx, front, SearXNG) ont `restart: unless-stopped` : ils redémarrent avec Docker, sauf si vous les arrêtez vous-même avec `make down`. Si SearXNG est arrêté, cette source est ignorée, les autres continuent.
 - **Ollama** : démarré par votre système. S'il est arrêté, les offres sont enregistrées sans analyse puis reprises par `app:jobs:analyze`.
 
 ```bash
