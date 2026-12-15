@@ -21,7 +21,7 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 - Mots-clés `go` et `golang` dans le pré-score et le score du titre.
 - `make db-reset` : vide la base après sauvegarde et double confirmation.
 - Prospection : la zone du scan Sirene (commune, rayon, départements) se règle dans `.env.local` (`PROSPECTING_REFERENCE_CITY`, `PROSPECTING_RADIUS_KM`, `PROSPECTING_DEPARTMENTS`) et n'est plus dans `prospecting.yaml` ; un ancien fichier qui la contient reste lu, l'environnement l'emporte.
-- Contrôle des clés d'environnement (`make env-check`, hook pre-commit, CI) : toute variable lue par le code doit figurer dans `app/.env.example`, et `app/.env` et `app/.env.local` ne doivent contenir que des clés documentées ; les variables annotées `@requis` ou `@à-remplacer` dans l'exemple (moteur LLM, Telegram, accès à l'écran, prospection) doivent avoir une vraie valeur et y restent actives (non commentées) ; aucune valeur n'est affichée.
+- Contrôle des clés d'environnement en Go (`scripts/check-env-keys`, binaire compilé dans `.githooks` ; `make env-check`, hook pre-commit, CI) : toute variable lue par le code doit figurer dans `app/.env.example`, et `app/.env` et `app/.env.local` ne doivent contenir que des clés documentées ; les variables annotées `@requis` ou `@à-remplacer` dans l'exemple (moteur LLM, Telegram, accès à l'écran, prospection) doivent avoir une vraie valeur et y restent actives (non commentées) ; aucune valeur n'est affichée.
 
 #### Fixed
 
