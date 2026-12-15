@@ -84,6 +84,8 @@ toute valeur contenant elle-même un espace.
 | `app.profile.known_stack` | `KNOWN_STACK` | `AIClient` | Détecte la stack technique en fallback heuristique |
 | `app.profile.searx_queries` | `SEARX_QUERIES` | `SearxProvider` | Requêtes envoyées à SearXNG à chaque run |
 | `app.profile.job_locations` | `JOB_LOCATIONS` | `SearxProvider` | Localisations combinées aux requêtes non localisées |
+
+**Budget de requêtes.** `app.profile.searx_max_queries` (20) borne les requêtes d'un passage. Les requêtes déjà localisées partent d'abord, puis chaque lieu pour toutes les autres : un plafond trop bas retranche les derniers lieux, jamais les dernières requêtes. Les pages de listes (« 404 offres d'emploi », « PHP Jobs | … ») sont écartées à la collecte ; un mot-clé d'une ou deux lettres comme `go` ne compte que comme mot entier.
 | `app.profile.excluded_platform_domains` | `EXCLUDED_PLATFORM_DOMAINS` | `JobProcessor` | Exclusion métier : écarte les offres de ces domaines (sous-domaines inclus), quelle que soit leur provenance |
 | `app.profile.collection_blocked_domains` | `COLLECTION_BLOCKED_DOMAINS` | `SearxProvider`, `RsFeedProvider` | Restriction de collecte : ces providers ne récupèrent pas les URLs de ces domaines |
 | `app.profile.analysis_max_attempts` | — (YAML) | `AnalysisRetryPolicy` | Tentatives d'analyse maximum par offre |

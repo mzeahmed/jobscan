@@ -87,6 +87,40 @@ final class SearxProviderTest extends TestCase
         self::assertSame(2, $requests, 'Le second passage doit utiliser le cache.');
     }
 
+    public function testTheQueryBudgetCutsTheLastLocationsNotTheLastQueries(): void
+    {
+        $queries = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$queries): MockResponse {
+            $queries[] = (string) ($options['query']['q'] ?? '');
+
+            return new MockResponse(json_encode(['results' => []]));
+        });
+
+        $provider = new SearxProvider(
+            $httpClient,
+            new NullLogger(),
+            'https://searx.test',
+            new ArrayAdapter(),
+            ['mission php Lyon', 'développeur php', 'développeur go', 'mission freelance golang'],
+            ['Île-de-France', 'Télétravail', 'Lyon'],
+            6,
+            1,
+            3600,
+            1,
+            0,
+        );
+        $provider->fetch();
+
+        self::assertSame([
+            'mission php Lyon',
+            'développeur php Île-de-France',
+            'développeur go Île-de-France',
+            'mission freelance golang Île-de-France',
+            'développeur php Télétravail',
+            'développeur go Télétravail',
+        ], $queries);
+    }
+
     public function testPaginatesCachesEachPageAndDeduplicatesResults(): void
     {
         $requestedPages = [];

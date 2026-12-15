@@ -18,6 +18,7 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 - Prospection : qualification en lot des sites enregistrés (tâche `qualification`).
 - Prospection : recherche assistée du site officiel par SearXNG, à confirmer.
 - Documentation : vision, architecture, reprise de JobReach.
+- Mots-clés `go` et `golang` dans le pré-score et le score du titre.
 - `make db-reset` : vide la base après sauvegarde et double confirmation.
 
 #### Fixed
@@ -27,6 +28,8 @@ publiée est `v0.4.0` ; la prochaine sera constituée du contenu de la section
 - Le nom d'un entrepreneur individuel ne part plus vers Telegram ni vers un LLM distant.
 - Un ancien bouton Telegram ne consigne plus une relance reportée.
 - Attribut `#[\Override]` manquant sur `DeepSeekClient`.
+- Recherche SearXNG : le plafond de requêtes ne supprime plus les dernières requêtes (certaines, dont celles sur Go, ne partaient jamais).
+- Pages de listes d'offres écartées à la collecte ; `go` ne correspond plus à « google » ou « gouvernance ».
 - Ollama : la « réflexion » des modèles comme qwen3 est réellement désactivée (analyses bien plus rapides).
 
 ### 2026-11-27

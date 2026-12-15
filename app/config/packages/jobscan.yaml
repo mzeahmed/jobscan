@@ -240,6 +240,8 @@ parameters:
             keywords:
                 php: 10
                 symfony: 15
+                golang: 15
+                go: 10
                 wordpress: 10
                 backend: 7
                 fullstack: 7
@@ -255,6 +257,8 @@ parameters:
         compute:
             title_keywords:
                 php: 20
+                golang: 20
+                go: 20
             stack_keywords:
                 symfony: 30
                 wordpress: 20

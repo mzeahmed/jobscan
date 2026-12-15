@@ -55,6 +55,18 @@ class ScoringTest extends TestCase
         $this->assertSame(25, $this->service->preScore($job)); // php:10 + symfony:15
     }
 
+    public function testPreScoreCountsGoOnlyAsAWholeWord(): void
+    {
+        $service = new Scoring([
+            'prescore' => ['keywords' => ['go' => 10, 'golang' => 15], 'remote_keywords' => [], 'remote_bonus' => 0, 'negative_keywords' => []],
+            'compute' => ['title_keywords' => ['go' => 20], 'stack_keywords' => [], 'contract_bonuses' => [], 'flag_bonuses' => [], 'description_keywords' => [], 'negative_keywords' => [], 'seniority_bonuses' => [], 'budget_bonus' => ['min_daily_rate' => 500, 'min_annual_salary' => 55, 'points' => 0]],
+        ]);
+
+        $this->assertSame(10, $service->preScore($this->job('Développeur Go', 'API REST')));
+        $this->assertSame(0, $service->preScore($this->job('Chef de projet', 'Google Cloud et gouvernance des données, Django')));
+        $this->assertSame(25, $service->preScore($this->job('Ingénieur golang', 'Go et gRPC')));
+    }
+
     public function testPreScoreRemoteTriggersOnce(): void
     {
         // Both "remote" and "télétravail" present — bonus applied only once

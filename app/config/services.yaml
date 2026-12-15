@@ -15,9 +15,9 @@ parameters:
     app.job_feed_urls:
         - '%env(default::JOB_FEED_URL_1)%'
         - '%env(default::JOB_FEED_URL_2)%'
-#        - '%env(default::JOB_FEED_URL_3)%'
-#        - '%env(default::JOB_FEED_URL_4)%'
-#        - '%env(default::JOB_FEED_URL_5)%'
+        - '%env(default::JOB_FEED_URL_3)%'
+        - '%env(default::JOB_FEED_URL_4)%'
+        - '%env(default::JOB_FEED_URL_5)%'
 
 services:
     _defaults:

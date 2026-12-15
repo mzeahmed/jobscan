@@ -10,6 +10,7 @@ use App\Scoring\Scoring;
 use App\Entity\JobSource;
 use Psr\Log\LoggerInterface;
 use App\Analysis\JobAnalyzer;
+use App\Scoring\KeywordMatcher;
 use App\Repository\JobRepository;
 use App\Repository\JobSourceRepository;
 use Psr\Cache\InvalidArgumentException;
@@ -151,7 +152,7 @@ final readonly class JobProcessor implements JobProcessorInterface
 
         $title = strtolower($dto->title);
         $desc = strtolower($dto->description);
-        $matches = array_any($this->filterKeywords, fn ($keyword) => str_contains($title, (string) $keyword) || str_contains($desc, (string) $keyword));
+        $matches = array_any($this->filterKeywords, fn ($keyword) => KeywordMatcher::contains($title, (string) $keyword) || KeywordMatcher::contains($desc, (string) $keyword));
 
         if (!$matches) {
             return $rejected(JobProcessingStatus::Filtered);

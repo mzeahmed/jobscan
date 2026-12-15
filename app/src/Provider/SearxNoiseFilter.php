@@ -37,6 +37,16 @@ final readonly class SearxNoiseFilter
     ];
 
     /** @var list<string> */
+    /**
+     * Titres des pages de listes (« 404 offres d'emploi », « PHP Jobs | … », « Missions freelance et emplois ») :
+     * ce ne sont pas des offres. Le pluriel les distingue ; une offre isolée dit « offre », « emploi » ou « mission ».
+     */
+    public const array LISTING_TITLE_PATTERNS = [
+        '/\b(?:offres|emplois|jobs|missions|postes|annonces|positions)\b/iu',
+        '/\bemploi\(s\)/iu',
+        '/\b\d[\d\s]*\+?\s+[^|]{0,60}?\b(?:offres?|jobs?|positions?)\b/iu',
+    ];
+
     public const array DEFAULT_JOB_SIGNALS = [
         'job',
         'jobs',
@@ -67,6 +77,12 @@ final readonly class SearxNoiseFilter
 
     public function isClearlyIrrelevant(string $title, string $url, string $description): bool
     {
+        foreach (self::LISTING_TITLE_PATTERNS as $pattern) {
+            if (preg_match($pattern, $title) === 1) {
+                return true;
+            }
+        }
+
         $text = strtolower($title . ' ' . $url . ' ' . $description);
 
         foreach ($this->blockedPatterns as $pattern) {
