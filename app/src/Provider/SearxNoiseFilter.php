@@ -62,11 +62,15 @@ final readonly class SearxNoiseFilter
         '~^https?://[^/]*portfolio[^/]*/~i',
     ];
 
-    /** Titres de présentation personnelle : « Prénom Nom, Développeur PHP », « Prénom Nom — Freelance », « Portfolio ». */
+    /**
+     * Titres de présentation personnelle : « Prénom Nom, Développeur PHP », « Prénom Nom — Freelance », « Portfolio ».
+     * Le nom propre est exclu du drapeau `i` : selon la version de PCRE2, la casse ignorée laisse \p{Ll} accepter des majuscules
+     * et « Mistral AI, Développeur PHP » passerait pour un profil.
+     */
     public const array PROFILE_TITLE_PATTERNS = [
         '/\bportfolio\b/iu',
-        '/^\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}*\.?){1,2}\s*(?:[,—–|:·]| - )\s*(?:lead |senior |full[- ]?stack |expert )?(?:d[ée]veloppeu|developer|dev\b|freelance|expert|architecte|ingénieur|consultant|intégrateur|webmaster)/iu',
-        '/^\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}*\.?){1,2}\s*(?:\([^)]*\)\s*)?·\s*(?:cv|curriculum)\b/iu',
+        '/^(?-i:\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}*\.?){1,2})\s*(?:[,—–|:·]| - )\s*(?:lead |senior |full[- ]?stack |expert )?(?:d[ée]veloppeu|developer|dev\b|freelance|expert|architecte|ingénieur|consultant|intégrateur|webmaster)/iu',
+        '/^(?-i:\p{Lu}\p{Ll}+(?:[ -]\p{Lu}\p{Ll}*\.?){1,2})\s*(?:\([^)]*\)\s*)?·\s*(?:cv|curriculum)\b/iu',
         '/\b(?:for hire|à votre service)\b|\[hire me\]|\bhire (?:a|an|the|top|remote)\b|\bannuaire\b/iu',
         '/^[^,|]{2,25},\s*(?:d[ée]veloppeu|developer|dev\b)[^,|]{0,60}-\s*(?:codeur\.com|malt)\s*$/iu',
         '/\b\d[\d\s]*\+?\s+(?:profils?|freelances?)\b/iu',

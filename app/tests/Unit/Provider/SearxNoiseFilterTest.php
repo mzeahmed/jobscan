@@ -153,6 +153,7 @@ final class SearxNoiseFilterTest extends TestCase
         yield 'offre de mission' => ['Mission freelance Développeur PHP Paris - LeHibou', 'https://www.lehibou.com/freelance/developpeur-php-paris', 'développeur php', false];
         yield 'offre freelance avec H/F' => ['Développeur Back-end PHP / Symfony Senior Freelance (H/F)', 'https://www.welcometothejungle.com/fr/companies/x/jobs/y', 'x', false];
         yield 'offre avec nom d\'entreprise' => ['Mistral AI, Développeur PHP (H/F)', 'https://jobs.example/mistral/php', 'développeur php', false];
+        yield 'offre avec sigle en majuscules' => ['OVH Cloud, Développeur PHP (H/F)', 'https://jobs.example/ovh/php', 'développeur php', false];
         yield 'offre sur un job board' => ['Senior Backend Engineer (PHP)', 'https://remoteok.com/remote-jobs/12345', 'We are hiring a remote PHP developer. Portfolio appreciated.', false];
         yield 'page carrières à la racine d\'un chemin' => ['Careers - Acme', 'https://acme.example/careers', 'poste de développeur backend', false];
     }
