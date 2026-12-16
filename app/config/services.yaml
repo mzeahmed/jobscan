@@ -189,6 +189,10 @@ services:
     App\Prospecting\Config\ProspectingSettingsLoader:
         arguments:
             $directory: '%app.profile.directory%'
+            # Zone de recherche : l'environnement l'emporte sur prospecting.yaml quand il est renseigné.
+            $referenceCity: '%env(default:app.prospecting.empty:PROSPECTING_REFERENCE_CITY)%'
+            $radiusKm: '%env(default:app.prospecting.empty:PROSPECTING_RADIUS_KM)%'
+            $departments: '%env(default:app.prospecting.empty:PROSPECTING_DEPARTMENTS)%'
 
     App\Prospecting\Sirene\SireneClient:
         arguments:

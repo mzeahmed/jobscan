@@ -5,15 +5,14 @@
 #  (ignoré par Git). Contrôle : `php bin/console app:prospecting:validate`.
 # =============================================================================
 
+# La zone de recherche (commune, rayon, départements) se règle dans .env.local :
+# PROSPECTING_REFERENCE_CITY, PROSPECTING_RADIUS_KM, PROSPECTING_DEPARTMENTS. Voir app/.env.example.
 search:
-  point_reference: Marseille     # commune au centre de la recherche
-  radius_km: 20                  # 1 à 200
-  departments: ["13", "83"]      # entre guillemets
   naf_codes: []                  # ex. ["62.01Z"] ; vide : liste informatique par défaut
   include_town_halls: true
   include_associations: true
 
-# Point de départ des trajets (app:prospecting:distances). Absent : le centre de `point_reference`.
+# Point de départ des trajets (app:prospecting:distances). Absent : le centre de la commune PROSPECTING_REFERENCE_CITY.
 # Une adresse précise donne de meilleurs temps ; elle est envoyée à la BAN pour être située.
 #travel:
 #  origin: "1 rue Exemple, 13001 Marseille"

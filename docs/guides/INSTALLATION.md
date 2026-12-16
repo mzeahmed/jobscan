@@ -9,6 +9,7 @@
 * Docker
 * **mkcert** (certificats HTTPS locaux — requis uniquement pour `make up`)
 * **Ollama** installé localement (moteur IA recommandé), ou une clé **Gemini** ou **DeepSeek** en alternative cloud
+* **Go** 1.26+ (contrôle des clés d'environnement du hook pre-commit, compilé par `make env-check` ; `/usr/local/go` est trouvé même hors `PATH`)
 * **pipx** + **pre-commit** (qualité de code — voir [guide pre-commit](https://blog.stephane-robert.info/docs/outils/qualite-code/pre-commit/))
 
 ```bash
@@ -170,7 +171,9 @@ Ce projet utilise [pre-commit](https://blog.stephane-robert.info/docs/outils/qua
 
 | Moment | Vérifications |
 |---|---|
-| `git commit` | trailing whitespace, YAML/JSON, secrets (gitleaks), PHP-CS-Fixer, PHPStan |
+| `git commit` | trailing whitespace, YAML/JSON, secrets (gitleaks), clés d'environnement, PHP-CS-Fixer, PHPStan |
 | `git push` | PHPUnit |
+
+**Clés d'environnement** (`make env-check`, outil Go dans `scripts/check-env-keys`, compilé dans `.githooks/check-env-keys` qui est ignoré par Git ; tests : `make env-check-test`) : le commit est refusé quand une variable lue par le code manque dans `app/.env.example`, quand `app/.env` ou `app/.env.local` contient une clé absente de l'exemple (clé non documentée ou devenue inutile : à ajouter à l'exemple ou à supprimer), ou quand une clé active de l'exemple n'est définie ni dans `app/.env` ni dans `app/.env.local`. Il est aussi refusé quand une variable annotée dans l'exemple n'a pas de valeur utilisable une fois `.env` et `.env.local` fusionnés : `# @requis [si VAR=valeur]` (non vide) ou `# @à-remplacer [si VAR=valeur]` (ni vide, ni égale à la valeur fictive de l'exemple), sur la ligne au-dessus de la clé ; une clé annotée reste active (non commentée) dans l'exemple, une clé commentée est facultative. Sont annotés : le mot de passe et le secret de l'écran, le moteur LLM et les réglages du moteur choisi, Telegram, la clé Sirene et la zone de prospection quand `PROSPECTING_ENABLED=true`. Aucune valeur n'est affichée : les valeurs ne sont lues que pour savoir si elles sont vides, fictives ou égales à la condition. Ce contrôle est local (hook pre-commit, `make env-check`) : il ne tourne pas en CI.env` et `.env.local` n'y existant pas.
 
 Pour contourner ponctuellement un hook : `git commit --no-verify` (à éviter).
