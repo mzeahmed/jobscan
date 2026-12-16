@@ -10,3 +10,11 @@ search:
         - html
         - json
         - rss
+
+# Moteurs : depuis une seule adresse IP, DuckDuckGo répond par des CAPTCHA et la plupart des moteurs par défaut
+# suspendent l'instance (« too many requests »). Bing reste joignable : activé ; DuckDuckGo, inutilisable, désactivé.
+engines:
+    - name: bing
+      disabled: false
+    - name: duckduckgo
+      disabled: true
