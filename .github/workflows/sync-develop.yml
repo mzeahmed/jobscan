@@ -1,7 +1,9 @@
-# Après chaque pull request fusionnée dans main, reporte main dans develop
-# pour que develop ne prenne jamais de retard (ex. correctif fusionné
-# directement dans main). Échoue en cas de conflit : la fusion se fait
-# alors à la main, rien n'est poussé.
+# Après chaque pull request fusionnée dans main, remet develop au niveau de main, sans commit de fusion :
+#   1. develop contient déjà main                       → rien à faire ;
+#   2. develop est en retard sur main                   → avance rapide (fast-forward) ;
+#   3. develop n'a en propre que des commits de la PR   → réalignement sur main (squash ou rebase :
+#      fusionnée                                            leur contenu est déjà dans main) ;
+#   4. develop a d'autres commits                       → échec, rien n'est poussé : à régler à la main.
 name: Sync develop
 
 on:
@@ -11,48 +13,66 @@ on:
         branches:
             - main
 
-# contents: write permet de pousser le commit de fusion sur develop.
+# contents: write permet de mettre à jour develop.
 permissions:
     contents: write
 
 # Une seule synchronisation à la fois : deux PR fusionnées coup sur coup
-# ne poussent pas en parallèle sur develop.
+# ne mettent pas develop à jour en parallèle.
 concurrency:
     group: sync-develop
     cancel-in-progress: false
 
 jobs:
     sync:
-        name: Merge main into develop
-        # Seulement pour une PR réellement fusionnée (pas une PR fermée sans
-        # fusion). Après une PR develop → main, seul le commit de fusion (ou de
-        # squash) de main est reporté : rien à faire si develop le contient déjà.
+        name: Align develop on main
+        # Seulement pour une PR réellement fusionnée (pas une PR fermée sans fusion).
         if: github.event.pull_request.merged == true
         runs-on: ubuntu-latest
 
         steps:
-            -   name: Checkout develop
+            -   name: Checkout
                 uses: actions/checkout@v4
                 with:
-                    ref: develop
-                    # Historique complet : nécessaire pour fusionner main.
+                    # Historique complet : nécessaire pour comparer main, develop et la PR.
                     fetch-depth: 0
 
-            -   name: Merge main
+            -   name: Align develop on main
+                env:
+                    PR_NUMBER: ${{ github.event.pull_request.number }}
                 run: |
-                    git config user.name "github-actions[bot]"
-                    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                    git fetch origin main
+                    set -euo pipefail
 
-                    if git merge-base --is-ancestor origin/main HEAD; then
+                    # refs/pull/N/head reste disponible même si la branche de la PR a été supprimée.
+                    git fetch origin main develop "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+
+                    main=$(git rev-parse origin/main)
+                    develop=$(git rev-parse origin/develop)
+                    pr=$(git rev-parse pr/head)
+
+                    if git merge-base --is-ancestor "$main" "$develop"; then
                         echo "develop contient déjà main : rien à faire."
                         exit 0
                     fi
 
-                    if ! git merge --no-ff origin/main -m "chore: report de main dans develop (PR #${{ github.event.pull_request.number }})"; then
-                        echo "::error::Conflit en fusionnant main dans develop : à résoudre à la main."
-                        git merge --abort
-                        exit 1
+                    if git merge-base --is-ancestor "$develop" "$main"; then
+                        # Avance rapide : GitHub refuse ce push s'il n'en est pas une.
+                        git push origin "${main}:refs/heads/develop"
+                        echo "develop avancée sur main (fast-forward)."
+                        exit 0
                     fi
 
-                    git push origin develop
+                    # Commits de develop absents de main ET de la PR fusionnée : du travail que main n'a pas.
+                    own=$(git rev-list "$develop" --not "$main" "$pr")
+
+                    if [ -z "$own" ]; then
+                        # Tout ce que develop avait en propre venait de la PR, déjà dans main (squash ou rebase).
+                        # --force-with-lease : refusé si develop a bougé depuis la lecture ci-dessus.
+                        git push --force-with-lease="refs/heads/develop:${develop}" origin "${main}:refs/heads/develop"
+                        echo "develop réalignée sur main (ses commits propres venaient de la PR #${PR_NUMBER})."
+                        exit 0
+                    fi
+
+                    echo "::error::develop contient $(echo "$own" | wc -l) commit(s) absent(s) de main et de la PR #${PR_NUMBER} : rien n'est poussé, à régler à la main."
+                    git log --oneline --no-decorate "$develop" --not "$main" "$pr"
+                    exit 1
