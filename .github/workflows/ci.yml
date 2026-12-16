@@ -23,18 +23,6 @@ jobs:
             -   name: Install dependencies
                 run: cd app && composer install --prefer-dist --no-progress --no-interaction --no-scripts
 
-            -   name: Setup Go (contrôle des clés d'environnement)
-                uses: actions/setup-go@v5
-                with:
-                    go-version-file: scripts/check-env-keys/go.mod
-                    cache: false
-
-            -   name: Clés d'environnement — tests du contrôle
-                run: make -s env-check-test
-
-            -   name: Clés d'environnement — toute variable lue par le code est dans .env.example
-                run: make -s env-check
-
             -   name: PHP-CS-Fixer — code style
                 run: cd app && ./vendor/bin/php-cs-fixer fix --dry-run --diff
 

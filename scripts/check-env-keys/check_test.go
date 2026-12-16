@@ -64,6 +64,12 @@ func assertFindings(t *testing.T, got []string, want ...string) {
 	}
 }
 
+// withoutColors neutralise les couleurs, que la CI (GITHUB_ACTIONS) ou un terminal activeraient.
+func withoutColors(t *testing.T) {
+	t.Helper()
+	t.Setenv("NO_COLOR", "1")
+}
+
 const baseExample = "# @à-remplacer\nTOKEN=fictif\n# @requis si ENABLED=true\nZONE=\n#ENABLED=false\n"
 
 func TestAConsistentRepositoryPasses(t *testing.T) {
@@ -177,6 +183,8 @@ func TestNoValueIsEverPrinted(t *testing.T) {
 		"app/.env.local": "TOKEN='fictif'\nENABLED=true\nZONE=  # commentaire\nAUTRE=SuperSecret123\n",
 	})
 
+	withoutColors(t)
+
 	var stdout, stderr bytes.Buffer
 	if code := run([]string{"-root", root}, &stdout, &stderr); code != 1 {
 		t.Fatalf("code de sortie %d, attendu 1", code)
@@ -222,6 +230,7 @@ func TestValuesOfStripsQuotesAndComments(t *testing.T) {
 
 func TestRunPrintsOkOnStdout(t *testing.T) {
 	root := repo(t, baseExample, map[string]string{"app/.env.local": "TOKEN=vrai\nZONE=\n"})
+	withoutColors(t)
 
 	var stdout, stderr bytes.Buffer
 	if code := run([]string{"-root", root}, &stdout, &stderr); code != 0 {
@@ -230,5 +239,36 @@ func TestRunPrintsOkOnStdout(t *testing.T) {
 
 	if !strings.Contains(stdout.String(), "✓ Clés d'environnement : OK (non vérifiés, absents : app/.env)") {
 		t.Fatalf("sortie inattendue : %q", stdout.String())
+	}
+}
+
+func TestColoredOutputStillHidesValues(t *testing.T) {
+	root := repo(t, baseExample, map[string]string{"app/.env.local": "TOKEN=fictif\nZONE=\nAUTRE=SuperSecret123\n"})
+	t.Setenv("NO_COLOR", "")
+	t.Setenv("FORCE_COLOR", "1")
+
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"-root", root}, &stdout, &stderr); code != 1 {
+		t.Fatalf("code de sortie %d, attendu 1", code)
+	}
+
+	output := stderr.String()
+	if !strings.Contains(output, "\033[1;31m✗") {
+		t.Errorf("en-tête attendu en rouge :\n%q", output)
+	}
+
+	for _, secret := range []string{"fictif", "SuperSecret123"} {
+		if strings.Contains(output, secret) {
+			t.Errorf("la sortie colorée contient une valeur : %q", secret)
+		}
+	}
+}
+
+func TestNoColorWinsOverForcedColors(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	t.Setenv("FORCE_COLOR", "1")
+
+	if colorsWanted() {
+		t.Fatal("NO_COLOR doit couper les couleurs même avec FORCE_COLOR")
 	}
 }
