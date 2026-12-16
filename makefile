@@ -1,4 +1,4 @@
-.PHONY: email-inspect setup hosts help install build up up-fast down restart front-check front-e2e front-bash prod-up prod-up-workers prod-down prod-logs prod-ps logs ps bash console migrate db-reset run-pipeline jobs-analyze jobs-match jobs-priority jobs-explain jobs-decide jobs-stats jobs-export jobs-digest jobs-purge-preview jobs-purge env-check applications application-track application-status application-cv assistant-draft cv-list cv-recommend profile-init profile-validate password-hash reminders-preview reminders telegram-poll health analytics report prospecting-init prospecting-validate prospecting-scan prospecting-distances prospecting-clean-preview prospecting-clean prospecting-work privacy-export privacy-erase privacy-oppose privacy-purge-preview privacy-purge privacy-forget llm-load llm-status alerts pipeline-logs audit quality lint lintf stan rector rectorf hard clean upstream-add sync-upstream sync-upstream-rebase push-fork test test-unit test-integration commit fix-perms
+.PHONY: email-inspect setup hosts help install build up up-fast down restart front-check front-e2e front-bash prod-up prod-up-workers prod-down prod-logs prod-ps logs ps bash console migrate db-reset run-pipeline jobs-analyze jobs-match jobs-priority jobs-explain jobs-decide jobs-stats jobs-export jobs-digest jobs-purge-preview jobs-purge env-check env-check-build env-check-test applications application-track application-status application-cv assistant-draft cv-list cv-recommend profile-init profile-validate password-hash reminders-preview reminders telegram-poll health analytics report prospecting-init prospecting-validate prospecting-scan prospecting-distances prospecting-clean-preview prospecting-clean prospecting-work privacy-export privacy-erase privacy-oppose privacy-purge-preview privacy-purge privacy-forget llm-load llm-status alerts pipeline-logs audit quality lint lintf stan rector rectorf hard clean upstream-add sync-upstream sync-upstream-rebase push-fork test test-unit test-integration commit fix-perms
 
 COMPOSE = docker compose -f docker-compose.yml
 COMPOSE_PROD = docker compose -f docker-compose.prod.yml
@@ -10,6 +10,9 @@ export HOST_GID ?= $(shell id -g)
 # Le projet requiert PHP >= 8.4.1 : on prend php8.4 s'il existe, sinon le php par défaut.
 # Surchargeable : make run-pipeline PHP=php8.5
 PHP ?= $(shell command -v php8.4 2>/dev/null || command -v php)
+# Go : celui du PATH, sinon l'installation standard (/usr/local/go).
+GO ?= $(shell command -v go 2>/dev/null || echo /usr/local/go/bin/go)
+ENV_CHECK_BIN := .githooks/check-env-keys
 COMPOSER ?= $(PHP) $(shell command -v composer)
 
 APP_CONTAINER = jobscan_app
@@ -352,8 +355,14 @@ audit: ## Avis de sécurité des dépendances (PHP et front)
 	cd app && $(COMPOSER) audit
 	cd frontend && npm audit
 
-env-check: ## Vérifie les clés de app/.env.example, .env et .env.local (aucune valeur affichée) — Exemple : make env-check
-	php8.4 .githooks/check-env-keys.php
+env-check-build: ## Compile le contrôle des clés d'environnement (Go) dans .githooks — Exemple : make env-check-build
+	cd scripts/check-env-keys && $(GO) build -trimpath -o ../../$(ENV_CHECK_BIN) .
+
+env-check-test: ## Tests du contrôle des clés d'environnement (Go) — Exemple : make env-check-test
+	cd scripts/check-env-keys && $(GO) vet ./... && $(GO) test ./...
+
+env-check: env-check-build ## Vérifie les clés de app/.env.example, .env et .env.local (aucune valeur affichée) — Exemple : make env-check
+	./$(ENV_CHECK_BIN)
 
 quality: lint rector stan test ## Vérifications PHP : style, Rector, PHPStan, tests
 

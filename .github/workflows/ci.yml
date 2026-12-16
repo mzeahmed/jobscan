@@ -23,9 +23,6 @@ jobs:
             -   name: Install dependencies
                 run: cd app && composer install --prefer-dist --no-progress --no-interaction --no-scripts
 
-            -   name: Clés d'environnement — toute variable lue par le code est dans .env.example
-                run: php .githooks/check-env-keys.php
-
             -   name: PHP-CS-Fixer — code style
                 run: cd app && ./vendor/bin/php-cs-fixer fix --dry-run --diff
 
